@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    container_name: aegis_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - PROJECT_NAME=AEGIS API
+      - DATABASE_URL=sqlite:///./aegis.db
+    volumes:
+      - ./backend/app/storage:/app/app/storage
+
+  frontend:
+    build: ./frontend
+    container_name: aegis_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8000/api
+    depends_on:
+      - backend

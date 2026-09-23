@@ -1,0 +1,38 @@
+{
+  "india": {
+    "portal": "https://cybercrime.gov.in",
+    "helpline": "1930",
+    "provisions": [
+      {
+        "title": "Section 66D, IT Act 2000",
+        "details": "Punishment for cheating by personation by using computer resource (imprisonment up to 3 years and fine)."
+      },
+      {
+        "title": "Section 66E, IT Act 2000",
+        "details": "Punishment for violation of privacy (capturing, publishing, or transmitting image of private area without consent)."
+      },
+      {
+        "title": "Section 67 & 67A, IT Act 2000",
+        "details": "Punishment for publishing or transmitting obscene or sexually explicit material in electronic form."
+      },
+      {
+        "title": "Section 318(4) & 356, BNS 2023",
+        "details": "Cheating and Defamation via digital impersonation or forged synthetic media."
+      }
+    ]
+  },
+  "international": {
+    "portal": "https://www.ic3.gov",
+    "provisions": [
+      {
+        "title": "FBI Internet Crime Complaint Center (IC3)",
+        "details": "Official US IC3 reporting portal for online fraud, identity theft, and synthetic deepfake exploitation."
+      },
+      {
+        "title": "Europol Cybercrime Centre (EC3)",
+        "details": "EU law enforcement reporting channel via national cybercrime reporting portals."
+      }
+    ]
+  },
+  "disclaimer": "Informational only; not legal advice. For formal legal proceedings, consult a licensed legal professional or law enforcement authority."
+}

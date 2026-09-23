@@ -1,0 +1,259 @@
+<!DOCTYPE html><html class="h-full" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>AEGIS - Image Immunization</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&amp;family=Atkinson+Hyperlegible+Next:wght@400;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            DEFAULT: '#3B82F6',
+                            hover: '#2563EB',
+                        }
+                    },
+                    fontFamily: {
+                        headline: ["Public Sans", "sans-serif"],
+                        body: ["Atkinson Hyperlegible Next", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .filled-icon {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<!-- Prevent theme flicker -->
+<script>
+        (function() {
+            try {
+                const storedTheme = localStorage.getItem('aegis-theme');
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (storedTheme === 'dark' || (!storedTheme && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+</head>
+<body class="bg-[#f8f9ff] dark:bg-[#0F172A] text-slate-900 dark:text-[#F8FAFC] font-body min-h-screen flex flex-col antialiased transition-colors duration-200 selection:bg-blue-500 selection:text-white">
+<!-- Top App Bar -->
+<header class="h-16 px-4 flex items-center justify-between border-b border-slate-200 dark:border-[#334155] bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md sticky top-0 z-50 transition-colors duration-200 w-full">
+<!-- Brand Logo -->
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-xl bg-blue-500/10 dark:bg-blue-500/20 text-[#3B82F6] flex items-center justify-center">
+<svg class="w-5 h-5 stroke-[#3B82F6] fill-none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+</svg>
+</div>
+<span class="font-headline font-bold text-lg tracking-wider text-slate-900 dark:text-white">AEGIS</span>
+</div>
+<!-- Right Controls -->
+<div class="flex items-center gap-1">
+<!-- Reusable Theme Toggle Button -->
+<button aria-label="Toggle theme" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors focus:outline-none focus:ring-2 focus:ring-[#3B82F6]" id="theme-toggle" type="button">
+<span class="material-symbols-outlined text-[20px] dark:hidden" id="theme-icon">dark_mode</span>
+<span class="material-symbols-outlined text-[20px] hidden dark:inline" id="theme-icon-dark">light_mode</span>
+</button>
+<!-- Menu Button -->
+<button aria-label="Navigation menu" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-[#1E293B] text-slate-700 dark:text-slate-200 transition-colors focus:outline-none focus:ring-2 focus:ring-[#3B82F6]" type="button">
+<span class="material-symbols-outlined text-[24px]">menu</span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow w-full max-w-[600px] mx-auto px-4 pt-8 pb-32 flex flex-col gap-8">
+<!-- Header Section -->
+<section class="text-center flex flex-col gap-2">
+<h1 class="font-headline text-2xl md:text-3xl font-bold text-slate-900 dark:text-[#F8FAFC] tracking-tight">Protect your image</h1>
+<p class="text-base text-slate-500 dark:text-[#CBD5E1] max-w-[360px] mx-auto leading-relaxed">Add invisible protection before sharing your photo online to defend against unauthorized AI scraping.</p>
+</section>
+<!-- Upload State (Visible by default) -->
+<section class="flex flex-col gap-6" id="upload-state">
+<!-- Upload Card & Dropzone -->
+<div class="w-full bg-white dark:bg-[#1E293B] rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-[#334155] shadow-sm">
+<div class="w-full h-[280px] rounded-xl bg-[#eff4ff] dark:bg-[#263449] border-2 border-dashed border-blue-300 dark:border-slate-500/50 flex flex-col items-center justify-center p-6 gap-3 cursor-pointer hover:bg-blue-50/70 dark:hover:bg-[#2c3d55] transition-colors relative group">
+<input accept=".jpg,.jpeg,.png,.webp" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" id="file-upload" type="file">
+<div class="w-16 h-16 rounded-full bg-blue-100 dark:bg-[#1E293B] text-[#3B82F6] flex items-center justify-center group-hover:scale-105 transition-transform shadow-sm">
+<span class="material-symbols-outlined text-[32px]">cloud_upload</span>
+</div>
+<div class="text-center flex flex-col gap-1">
+<h3 class="font-headline font-semibold text-lg text-slate-900 dark:text-[#F8FAFC]">Upload your image</h3>
+<p class="text-sm font-medium text-slate-500 dark:text-[#CBD5E1]">JPG, PNG, WEBP</p>
+</div>
+<button class="mt-2 bg-slate-900 hover:bg-slate-800 dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white font-headline text-sm font-semibold px-6 py-2.5 rounded-full transition-colors shadow-sm pointer-events-none" type="button">
+                    Choose Photo
+                </button>
+</div>
+</div>
+<!-- Primary Action Button -->
+<button class="w-full h-14 bg-[#3B82F6] hover:bg-[#2563EB] text-white font-headline font-semibold text-base rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#3B82F6] dark:focus:ring-offset-[#0F172A] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#3B82F6]" disabled="" id="immunize-btn" type="button">
+<span class="material-symbols-outlined text-[20px] filled-icon">shield</span>
+<span class="">Immunize Image</span>
+</button>
+</section>
+<!-- Result State (Hidden by default) -->
+<section class="hidden flex-col gap-6" id="result-state">
+<!-- Success Banner -->
+<div class="flex items-center justify-center gap-3 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/60 shadow-sm">
+<span class="material-symbols-outlined text-[24px] filled-icon text-emerald-600 dark:text-emerald-400">check_circle</span>
+<h2 class="font-headline font-semibold text-base sm:text-lg">Your image is protected</h2>
+</div>
+<!-- Preview Card -->
+<div class="w-full rounded-2xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-[#334155] overflow-hidden shadow-sm">
+<div class="w-full aspect-[4/3] bg-slate-100 dark:bg-[#263449] relative flex items-center justify-center overflow-hidden">
+<img alt="Protected image preview" class="object-cover w-full h-full absolute inset-0 hidden" data-alt="A close-up portrait of a woman looking confidently into the camera, bathed in soft, natural daylight. She stands in a modern, brightly lit interior space with minimalist decor. The overall aesthetic is clean, professional, and reassuring, utilizing a light color palette with soft whites and subtle neutral tones. The image feels authentic, high-quality, and completely free of any artificial digital artifacts." id="preview-image" src="https://lh3.googleusercontent.com/aida-public/AB6AXuALeLbmnV4uCYsHY4rob5V8Hivyf-uBh_LXlW59wQRlLEEiX1x3YzoEKkSN2po99-xO3RqAyIhzpfi9AcT6j40sAZGUIzTp0IvNUt0WsICNFDAS3cacac8CEMqfJtiKAZLlRFbylnCo1yEpdDD0WNa5XS_4FrT6SRKXB5uz9v1GNeFq0NyI-OvmBHpxMIkFbcxzId8FJjanYGabysKgWn40koq16Rnogk0vj-8w8Rcx7GYnvukJwQ0vsw">
+<div class="text-slate-400 dark:text-slate-500 flex flex-col items-center gap-2" id="preview-placeholder">
+<span class="material-symbols-outlined text-[48px]">image</span>
+</div>
+<!-- Protection Badge Overlay -->
+<div class="absolute bottom-4 left-4 bg-white/95 dark:bg-[#0F172A]/90 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#334155] flex items-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-emerald-600 dark:text-emerald-400 text-[18px] filled-icon">verified_user</span>
+<span class="font-headline text-xs font-semibold text-slate-900 dark:text-slate-200">AEGIS Protected</span>
+</div>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-col gap-3">
+<button class="w-full h-14 bg-[#3B82F6] hover:bg-[#2563EB] text-white font-headline font-semibold text-base rounded-xl flex items-center justify-center gap-2 shadow-sm transition-colors focus:ring-2 focus:ring-offset-2 focus:ring-[#3B82F6]" type="button">
+<span class="material-symbols-outlined text-[20px]">download</span>
+<span class="">Download Image</span>
+</button>
+<div class="flex gap-3">
+<button class="flex-1 h-12 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-[#334155] text-slate-800 dark:text-[#F8FAFC] font-headline text-sm font-semibold rounded-xl flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-[#263449] transition-colors shadow-sm focus:ring-2 focus:ring-[#3B82F6]" type="button">
+<span class="material-symbols-outlined text-[20px]">share</span>
+<span class="">Share</span>
+</button>
+<button class="flex-1 h-12 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-[#334155] text-slate-800 dark:text-[#F8FAFC] font-headline text-sm font-semibold rounded-xl flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-[#263449] transition-colors shadow-sm focus:ring-2 focus:ring-[#3B82F6]" id="reset-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">restart_alt</span>
+<span class="">Protect Another</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+<!-- Bottom Nav Bar -->
+<nav class="bg-white dark:bg-[#0F172A] border-t border-slate-200 dark:border-[#334155] fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-4 pt-2 md:hidden transition-colors duration-200 shadow-sm">
+<!-- Home Tab -->
+<button class="flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1.5 group focus:outline-none transition-colors">
+<div class="px-4 py-1 rounded-full group-hover:bg-slate-100 dark:group-hover:bg-[#1E293B] transition-colors">
+<span class="material-symbols-outlined text-[24px]">home</span>
+</div>
+<span class="font-headline text-xs mt-0.5 font-medium">Home</span>
+</button>
+<!-- Protect Tab (Active) -->
+<button class="flex flex-col items-center justify-center p-1.5 group focus:outline-none">
+<div class="px-5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 flex items-center justify-center transition-all">
+<span class="material-symbols-outlined text-[22px] filled-icon">verified_user</span>
+</div>
+<span class="font-headline text-xs mt-0.5 font-bold text-slate-900 dark:text-white">Protect</span>
+</button>
+<!-- Detect Tab -->
+<button class="flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1.5 group focus:outline-none transition-colors">
+<div class="px-4 py-1 rounded-full group-hover:bg-slate-100 dark:group-hover:bg-[#1E293B] transition-colors">
+<span class="material-symbols-outlined text-[24px]">visibility</span>
+</div>
+<span class="font-headline text-xs mt-0.5 font-medium">Detect</span>
+</button>
+<!-- Report Tab -->
+<button class="flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1.5 group focus:outline-none transition-colors">
+<div class="px-4 py-1 rounded-full group-hover:bg-slate-100 dark:group-hover:bg-[#1E293B] transition-colors">
+<span class="material-symbols-outlined text-[24px]">report_problem</span>
+</div>
+<span class="font-headline text-xs mt-0.5 font-medium">Report</span>
+</button>
+</nav>
+<!-- JavaScript for Interactions & Global Theme Management -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const root = document.documentElement;
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+
+        // Function to update the icon based on current root class
+        function syncThemeIcon() {
+            if (root.classList.contains('dark')) {
+                themeIcon.textContent = '☀️';
+            } else {
+                themeIcon.textContent = '🌙';
+            }
+        }
+
+        // Initialize icon on ready
+        syncThemeIcon();
+
+        // Theme toggle action
+        themeToggleBtn.addEventListener('click', () => {
+            if (root.classList.contains('dark')) {
+                root.classList.remove('dark');
+                localStorage.setItem('aegis-theme', 'light');
+            } else {
+                root.classList.add('dark');
+                localStorage.setItem('aegis-theme', 'dark');
+            }
+            syncThemeIcon();
+        });
+
+        // App Interaction Logic
+        const fileUpload = document.getElementById('file-upload');
+        const immunizeBtn = document.getElementById('immunize-btn');
+        const uploadState = document.getElementById('upload-state');
+        const resultState = document.getElementById('result-state');
+        const resetBtn = document.getElementById('reset-btn');
+        const previewImage = document.getElementById('preview-image');
+        const previewPlaceholder = document.getElementById('preview-placeholder');
+
+        fileUpload.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                immunizeBtn.removeAttribute('disabled');
+            }
+        });
+
+        immunizeBtn.addEventListener('click', () => {
+            const originalContent = immunizeBtn.innerHTML;
+            immunizeBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px]">sync</span><span>Processing...</span>';
+            immunizeBtn.setAttribute('disabled', 'true');
+
+            setTimeout(() => {
+                uploadState.classList.add('hidden');
+                uploadState.classList.remove('flex');
+                
+                resultState.classList.remove('hidden');
+                resultState.classList.add('flex');
+                
+                previewImage.classList.remove('hidden');
+                previewPlaceholder.classList.add('hidden');
+
+                immunizeBtn.innerHTML = originalContent;
+            }, 1200);
+        });
+
+        resetBtn.addEventListener('click', () => {
+            resultState.classList.add('hidden');
+            resultState.classList.remove('flex');
+            
+            uploadState.classList.remove('hidden');
+            uploadState.classList.add('flex');
+            
+            fileUpload.value = '';
+            immunizeBtn.setAttribute('disabled', 'true');
+            
+            previewImage.classList.add('hidden');
+            previewPlaceholder.classList.remove('hidden');
+        });
+    });
+</script>
+
+
+</body></html>

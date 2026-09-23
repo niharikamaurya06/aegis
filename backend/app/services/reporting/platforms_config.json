@@ -1,0 +1,24 @@
+{
+  "platforms": [
+    {
+      "name": "Instagram",
+      "url": "https://help.instagram.com/contact/636216573568653",
+      "instructions": "Go to Instagram's Help Center form for Impersonation or Unconsented Media, submit post URL, account handle, and ID verification."
+    },
+    {
+      "name": "X (formerly Twitter)",
+      "url": "https://help.twitter.com/en/safety-and-security/report-sensitive-media",
+      "instructions": "Use X's Report Media form, select 'Deceptive or Synthetic Media', attach direct post links, and note if likeness is used without consent."
+    },
+    {
+      "name": "Facebook",
+      "url": "https://www.facebook.com/help/contact/274459462613911",
+      "instructions": "Navigate to Facebook's Privacy Infringement Report page, choose 'Deepfake / Impersonation', provide post permalinks and description."
+    },
+    {
+      "name": "YouTube",
+      "url": "https://www.youtube.com/reporting/privacy",
+      "instructions": "File a Privacy Complaint under YouTube's Creator Guidelines, select timestamped video links where deepfake content appears, and submit statement."
+    }
+  ]
+}

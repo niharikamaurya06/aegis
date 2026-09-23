@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pydantic
+sqlalchemy
+torch
+torchvision
+transformers
+pillow
+scikit-image
+numpy
+jinja2
+fpdf2
+python-multipart
