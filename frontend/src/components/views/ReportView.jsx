@@ -9,17 +9,94 @@ import {
   Copy,
   ExternalLink,
   Info,
-  Calendar,
-  User,
-  Link as LinkIcon,
   CheckCircle2,
-  AlertCircle,
   Scale,
-  ExternalLink as LinkOut
+  Paperclip,
+  X
 } from 'lucide-react';
 
+const CHECKLIST_ITEMS = [
+  {
+    key: 'screenshot',
+    label: 'Timestamped screenshot of post',
+    inputType: 'photo',
+    accept: 'image/*',
+    uploadLabel: 'Upload Screenshot Photo'
+  },
+  {
+    key: 'post_url',
+    label: 'Direct post permalink URL',
+    inputType: 'url',
+    placeholder: 'https://platform.com/p/12345'
+  },
+  {
+    key: 'username',
+    label: 'Perpetrator account handle',
+    inputType: 'text',
+    placeholder: '@perpetrator_handle or profile URL'
+  },
+  {
+    key: 'timestamp',
+    label: 'Date & time observed log',
+    inputType: 'datetime'
+  },
+  {
+    key: 'manipulated_copy',
+    label: 'Original / manipulated file copy',
+    inputType: 'file',
+    accept: 'image/*,.pdf',
+    uploadLabel: 'Upload Original / Manipulated File'
+  },
+  {
+    key: 'context_messages',
+    label: 'Context messages or direct chats',
+    inputType: 'text_and_file',
+    placeholder: 'Paste relevant message text, dates, or chat context...',
+    accept: 'image/*,.pdf,.txt,.doc,.docx',
+    uploadLabel: 'Upload Chat Screenshot / Doc'
+  }
+];
+
+async function computeSha256(file) {
+  try {
+    if (window.crypto?.subtle) {
+      const buf = await file.arrayBuffer();
+      const digest = await window.crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch {
+    // Ignore on non-HTTPS origins where crypto.subtle may be unavailable
+  }
+  return null;
+}
+
+function resizeImageToDataUrl(file, maxDim = 1200) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => resolve(null);
+      img.src = reader.result;
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function ReportView() {
-  // Form State
   const [formData, setFormData] = useState({
     platform: 'Instagram',
     region: 'India',
@@ -30,7 +107,6 @@ export default function ReportView() {
     date_discovered: new Date().toISOString().split('T')[0]
   });
 
-  // Interactive Evidence Checklist
   const [checklist, setChecklist] = useState({
     screenshot: true,
     post_url: true,
@@ -40,39 +116,123 @@ export default function ReportView() {
     context_messages: false
   });
 
-  // UI Hub Tabs: 'guidance' or 'document'
+  // Per-header note/link and attached documents/photos
+  const [evidenceInputs, setEvidenceInputs] = useState(() =>
+    Object.fromEntries(CHECKLIST_ITEMS.map((item) => [item.key, { note: '', files: [] }]))
+  );
+
   const [activeRightTab, setActiveRightTab] = useState('guidance');
   const [loading, setLoading] = useState(false);
   const [reportResult, setReportResult] = useState(null);
   const [error, setError] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const toggleChecklist = (key) => {
     setChecklist((prev) => ({ ...prev, [key]: !prev[key] }));
+    setReportResult(null);
   };
 
-  const checkedCount = Object.values(checklist).filter(Boolean).length;
+  const handleEvidenceNoteChange = (key, value) => {
+    setEvidenceInputs((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], note: value }
+    }));
+    setReportResult(null);
+  };
+
+  const handleEvidenceFilesAdded = async (key, fileList) => {
+    const incoming = Array.from(fileList || []);
+    if (!incoming.length) return;
+
+    const processed = await Promise.all(
+      incoming.map(async (file) => {
+        const sha256 = await computeSha256(file);
+        const isImage = file.type.startsWith('image/');
+        const image_data_url = isImage ? await resizeImageToDataUrl(file) : null;
+        return {
+          name: file.name,
+          mime_type: file.type || 'application/octet-stream',
+          size_bytes: file.size || 0,
+          sha256,
+          image_data_url
+        };
+      })
+    );
+
+    setEvidenceInputs((prev) => ({
+      ...prev,
+      [key]: {
+        ...prev[key],
+        files: [...prev[key].files, ...processed]
+      }
+    }));
+    setChecklist((prev) => ({ ...prev, [key]: true }));
+    setReportResult(null);
+  };
+
+  const removeEvidenceFile = (key, idx) => {
+    setEvidenceInputs((prev) => ({
+      ...prev,
+      [key]: {
+        ...prev[key],
+        files: prev[key].files.filter((_, i) => i !== idx)
+      }
+    }));
+    setReportResult(null);
+  };
+
+  const selectedEvidenceItems = CHECKLIST_ITEMS.filter((item) => checklist[item.key]).map((item) => ({
+    key: item.key,
+    label: item.label,
+    note_or_link: (evidenceInputs[item.key]?.note || '').trim(),
+    attachments: evidenceInputs[item.key]?.files || []
+  }));
+
+  const checkedCount = selectedEvidenceItems.length;
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    setReportResult(null);
   };
+
+  const collectAllUrls = () => {
+    const urls = [];
+    if (formData.content_url?.trim()) urls.push(formData.content_url.trim());
+    for (const item of selectedEvidenceItems) {
+      if (item.note_or_link && /^https?:\/\//i.test(item.note_or_link)) {
+        if (!urls.includes(item.note_or_link)) urls.push(item.note_or_link);
+      }
+    }
+    return urls;
+  };
+
+  const buildReportPayload = () => ({
+    platform: formData.platform,
+    region: formData.region,
+    is_subject: formData.is_subject === 'Yes',
+    evidence_urls: collectAllUrls(),
+    account_handle: formData.account_handle || undefined,
+    date_discovered: formData.date_discovered || undefined,
+    evidence_provided: selectedEvidenceItems.map((i) => i.label),
+    evidence_details: selectedEvidenceItems.map(({ label, note_or_link, attachments }) => ({
+      label,
+      note_or_link: note_or_link || undefined,
+      attachments
+    })),
+    description:
+      formData.description ||
+      `Unauthorized synthetic image manipulation reported on ${formData.platform}. Account handle: ${formData.account_handle || 'N/A'}. Date observed: ${formData.date_discovered}.`
+  });
 
   const handleCompileReport = async (e) => {
     if (e) e.preventDefault();
     setLoading(true);
     setError(null);
 
-    const payload = {
-      platform: formData.platform,
-      region: formData.region,
-      is_subject: formData.is_subject === 'Yes',
-      evidence_urls: formData.content_url ? [formData.content_url] : [],
-      description: formData.description || `Unauthorized synthetic image manipulation reported on ${formData.platform}. Account handle: ${formData.account_handle || 'N/A'}. Date observed: ${formData.date_discovered}.`
-    };
-
     try {
-      const res = await submitReport(payload);
+      const res = await submitReport(buildReportPayload());
       setReportResult(res);
       setActiveRightTab('document');
     } catch (err) {
@@ -82,35 +242,103 @@ export default function ReportView() {
     }
   };
 
-  const copyReportText = () => {
-    const text = `FORMAL INCIDENT COMPLAINT & DEEPFAKE TAKEDOWN NOTICE
-Date: ${formData.date_discovered}
-Report Ref: ${reportResult?.report_id ? `AEGIS-${reportResult.report_id}` : 'AEGIS-DRAFT'}
-Platform: ${formData.platform}
-Jurisdiction: ${formData.region}
-Subject Person: ${formData.is_subject === 'Yes' ? 'Complainant is direct subject' : 'Third-party report'}
-Target Account: ${formData.account_handle || 'Unspecified'}
-Content URL: ${formData.content_url || 'Unspecified'}
+  const buildReportText = () => {
+    const portalLine =
+      formData.region === 'India'
+        ? 'India - National Cyber Crime Reporting Portal (https://cybercrime.gov.in | Helpline 1930)'
+        : 'International - Cybercrime Reporting Agencies (FBI IC3 / Europol EC3)';
 
-INCIDENT NARRATIVE:
+    const evidenceLines =
+      selectedEvidenceItems.length > 0
+        ? selectedEvidenceItems
+            .map((item) => {
+              const parts = [`- ${item.label}`];
+              if (item.note_or_link) parts.push(`  Details / Link: ${item.note_or_link}`);
+              for (const f of item.attachments) {
+                parts.push(
+                  `  Attached File: ${f.name} (${(f.size_bytes / 1024).toFixed(1)} KB${f.mime_type ? `, ${f.mime_type}` : ''})${
+                    f.sha256 ? ` [SHA-256: ${f.sha256.slice(0, 16)}...]` : ''
+                  }`
+                );
+              }
+              return parts.join('\n');
+            })
+            .join('\n')
+        : '- None selected';
+
+    const allUrls = collectAllUrls();
+
+    return `CYBERCRIME INCIDENT REPORT - SYNTHETIC / MANIPULATED MEDIA
+Prepared for Submission to Cybercrime Reporting Portal & Platform Trust/Safety
+
+REPORT METADATA
+Report Reference ID: ${reportResult?.report_id ? `AEGIS-${reportResult.report_id}` : 'AEGIS-DRAFT'}
+Date Observed: ${formData.date_discovered}
+Jurisdiction / Portal: ${portalLine}
+
+1. COMPLAINANT & SUSPECT DETAILS
+Complainant Capacity: ${formData.is_subject === 'Yes' ? 'Direct Victim / Person Depicted' : 'Third-Party / Authorized Reporter'}
+Platform / Service Involved: ${formData.platform}
+Suspect Account / Handle: ${formData.account_handle || 'Not specified'}
+Reported Content URL(s): ${allUrls.length > 0 ? allUrls.join(', ') : 'Not specified'}
+
+2. INCIDENT NARRATIVE & STATEMENT OF FACTS
 ${formData.description || 'Unauthorized digital manipulation and synthetic media publication.'}
 
-EVIDENCE PRESERVED:
-- Screenshot of post: ${checklist.screenshot ? 'VERIFIED' : 'PENDING'}
-- Original Post URL: ${checklist.post_url ? 'VERIFIED' : 'PENDING'}
-- Account Username: ${checklist.username ? 'VERIFIED' : 'PENDING'}
-- Timestamp Logged: ${checklist.timestamp ? 'VERIFIED' : 'PENDING'}
-- Manipulated Copy: ${checklist.manipulated_copy ? 'VERIFIED' : 'PENDING'}
-- Context Messages: ${checklist.context_messages ? 'VERIFIED' : 'PENDING'}
+3. EVIDENCE PROVIDED
+${evidenceLines}
 
-Notice: Issued for legal and platform takedown compliance documentation.
+4. DECLARATION & DISCLAIMER
+The complainant states that the details above are accurate to the best of their knowledge and are submitted for cybercrime investigation and content takedown review.
+Disclaimer: Informational only; this document does not constitute formal legal advice.
 `;
-    navigator.clipboard.writeText(text);
+  };
+
+  const triggerBlobDownload = (blob, filename) => {
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  };
+
+  const handleDownloadReport = async () => {
+    setDownloading(true);
+    setError(null);
+    try {
+      let result = reportResult;
+      if (!result?.generated_template_url) {
+        result = await submitReport(buildReportPayload());
+        setReportResult(result);
+      }
+
+      if (result?.generated_template_url) {
+        const fullUrl = getFullUrl(result.generated_template_url);
+        const resp = await fetch(fullUrl);
+        if (!resp.ok) throw new Error(`Download failed (${resp.status})`);
+        const blob = await resp.blob();
+        const urlName = result.generated_template_url.split('/').pop() || `AEGIS_Report_${result.report_id || 'draft'}.pdf`;
+        triggerBlobDownload(blob, urlName);
+        return;
+      }
+      throw new Error('No report file URL returned.');
+    } catch {
+      const textBlob = new Blob([buildReportText()], { type: 'text/plain;charset=utf-8' });
+      triggerBlobDownload(textBlob, `AEGIS_Cybercrime_Report_${formData.date_discovered}.txt`);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const copyReportText = () => {
+    navigator.clipboard.writeText(buildReportText());
     setCopied(true);
     setTimeout(() => setCopied(false), 3000);
   };
 
-  // Platform Takedown Routes Database
   const platformRoutes = {
     Instagram: {
       route: 'Unconsented Likeness / Impersonation Portal',
@@ -139,7 +367,6 @@ Notice: Issued for legal and platform takedown compliance documentation.
     }
   };
 
-  // Legal Information Database by Region
   const legalProvisions = {
     India: [
       { title: 'Section 66D, IT Act 2000', detail: 'Punishment for cheating by personation using computer resource (up to 3 years imprisonment).' },
@@ -174,7 +401,7 @@ Notice: Issued for legal and platform takedown compliance documentation.
             Incident Documentation & Takedown Center
           </h1>
           <p className="text-xs sm:text-sm text-[#94A3B8] max-w-2xl leading-relaxed">
-            Preserve digital evidence, access verified platform reporting forms, and generate an official legal complaint document.
+            Preserve digital evidence, attach supporting files or links, and generate an official cybercrime reporting document.
           </p>
         </div>
 
@@ -213,11 +440,9 @@ Notice: Issued for legal and platform takedown compliance documentation.
 
       {/* Main 60 / 40 Responsive Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        {/* LEFT COLUMN: Incident Details & Evidence Builder (7 Cols) */}
+        {/* LEFT COLUMN */}
         <div className="lg:col-span-7 space-y-6">
-          <form onSubmit={handleCompileReport} className="space-y-6">
-            
+          <form onSubmit={handleCompileReport} noValidate className="space-y-6">
             {/* Card 1: Incident Profile */}
             <div className="p-6 rounded-xl bg-[#111827] border border-[rgba(255,255,255,0.08)] space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-[rgba(255,255,255,0.06)]">
@@ -229,7 +454,6 @@ Notice: Issued for legal and platform takedown compliance documentation.
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Platform */}
                 <div className="space-y-1.5">
                   <label className="text-xs text-[#94A3B8] font-medium">Target Platform</label>
                   <select
@@ -246,7 +470,6 @@ Notice: Issued for legal and platform takedown compliance documentation.
                   </select>
                 </div>
 
-                {/* Region */}
                 <div className="space-y-1.5">
                   <label className="text-xs text-[#94A3B8] font-medium">Jurisdiction / Legal Region</label>
                   <select
@@ -260,7 +483,6 @@ Notice: Issued for legal and platform takedown compliance documentation.
                   </select>
                 </div>
 
-                {/* Person Shown */}
                 <div className="space-y-1.5">
                   <label className="text-xs text-[#94A3B8] font-medium">Are you the person depicted?</label>
                   <div className="flex gap-4 pt-1.5">
@@ -280,7 +502,6 @@ Notice: Issued for legal and platform takedown compliance documentation.
                   </div>
                 </div>
 
-                {/* Date Discovered */}
                 <div className="space-y-1.5">
                   <label className="text-xs text-[#94A3B8] font-medium">Date Discovered</label>
                   <input
@@ -292,12 +513,13 @@ Notice: Issued for legal and platform takedown compliance documentation.
                   />
                 </div>
 
-                {/* URL */}
                 <div className="space-y-1.5">
                   <label className="text-xs text-[#94A3B8] font-medium">Content Permalink URL</label>
                   <input
-                    type="url"
+                    type="text"
                     name="content_url"
+                    inputMode="url"
+                    autoComplete="url"
                     placeholder="https://platform.com/p/12345"
                     value={formData.content_url}
                     onChange={handleInputChange}
@@ -305,7 +527,6 @@ Notice: Issued for legal and platform takedown compliance documentation.
                   />
                 </div>
 
-                {/* Handle */}
                 <div className="space-y-1.5">
                   <label className="text-xs text-[#94A3B8] font-medium">Perpetrator Account / Handle</label>
                   <input
@@ -319,7 +540,6 @@ Notice: Issued for legal and platform takedown compliance documentation.
                 </div>
               </div>
 
-              {/* Description */}
               <div className="space-y-1.5">
                 <label className="text-xs text-[#94A3B8] font-medium">Incident Statement & Context</label>
                 <textarea
@@ -333,56 +553,188 @@ Notice: Issued for legal and platform takedown compliance documentation.
               </div>
             </div>
 
-            {/* Card 2: Evidence Preservation Checklist */}
+            {/* Card 2: Evidence Provided (with per-header inputs & document/photo upload) */}
             <div className="p-6 rounded-xl bg-[#111827] border border-[rgba(255,255,255,0.08)] space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-[rgba(255,255,255,0.06)]">
                 <h2 className="text-sm font-semibold text-[#F8FAFC] flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
-                  <span>2. Evidence Preservation Checklist</span>
+                  <span>2. Evidence Provided</span>
                 </h2>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-mono text-[#94A3B8]">Preservation Rating:</span>
-                  <span className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold ${
-                    checkedCount >= 5 ? 'bg-[#34D399]/20 text-[#34D399]' : 'bg-[#F59E0B]/20 text-[#F59E0B]'
-                  }`}>
-                    {checkedCount} / 6 Verified
+                  <span className="text-[11px] font-mono text-[#94A3B8]">Selected:</span>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold ${
+                      checkedCount >= 4
+                        ? 'bg-[#34D399]/10 text-[#34D399]'
+                        : checkedCount >= 2
+                        ? 'bg-[#F59E0B]/10 text-[#F59E0B]'
+                        : 'bg-[#F87171]/10 text-[#F87171]'
+                    }`}
+                  >
+                    {checkedCount} / {CHECKLIST_ITEMS.length}
                   </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {[
-                  { key: 'screenshot', label: 'Timestamped screenshot of post' },
-                  { key: 'post_url', label: 'Direct post permalink URL' },
-                  { key: 'username', label: 'Perpetrator account handle' },
-                  { key: 'timestamp', label: 'Date & time observed log' },
-                  { key: 'manipulated_copy', label: 'Original / manipulated file copy' },
-                  { key: 'context_messages', label: 'Context messages or direct chats' }
-                ].map((item) => (
-                  <label
-                    key={item.key}
-                    onClick={() => toggleChecklist(item.key)}
-                    className="flex items-center gap-3 p-3 rounded-lg bg-[#0B1020] border border-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.12)] cursor-pointer transition-all"
-                  >
+              <p className="text-[11px] text-[#94A3B8]">
+                Select the evidence items you have and attach supporting links, notes, photos, or documents for each. Only selected items appear in the compiled cybercrime report.
+              </p>
+
+              <div className="space-y-3">
+                {CHECKLIST_ITEMS.map((item) => {
+                  const isChecked = checklist[item.key];
+                  const entry = evidenceInputs[item.key] || { note: '', files: [] };
+
+                  return (
                     <div
-                      className={`w-4 h-4 rounded flex items-center justify-center text-[10px] ${
-                        checklist[item.key]
-                          ? 'bg-[#34D399] text-[#070A12] font-bold'
-                          : 'border border-[rgba(255,255,255,0.2)] bg-[#070A12]'
+                      key={item.key}
+                      className={`rounded-lg border transition-all ${
+                        isChecked
+                          ? 'bg-[#0B1020] border-[rgba(52,211,153,0.3)]'
+                          : 'bg-[#0B1020]/60 border-[rgba(255,255,255,0.06)]'
                       }`}
                     >
-                      {checklist[item.key] ? '✓' : ''}
+                      <button
+                        type="button"
+                        onClick={() => toggleChecklist(item.key)}
+                        className="w-full flex items-center justify-between gap-3 p-3 text-left"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`w-4 h-4 rounded flex items-center justify-center text-[10px] shrink-0 ${
+                              isChecked
+                                ? 'bg-[#34D399] text-[#070A12] font-bold'
+                                : 'border border-[rgba(255,255,255,0.2)] bg-[#070A12]'
+                            }`}
+                          >
+                            {isChecked ? '✓' : ''}
+                          </div>
+                          <span className="text-xs font-medium text-[#F8FAFC]">{item.label}</span>
+                        </div>
+                        {entry.files.length > 0 && (
+                          <span className="text-[10px] font-mono text-[#38BDF8]">
+                            {entry.files.length} file{entry.files.length > 1 ? 's' : ''}
+                          </span>
+                        )}
+                      </button>
+
+                      {isChecked && (
+                        <div className="px-3 pb-3 pt-2 space-y-2 border-t border-[rgba(255,255,255,0.05)]">
+                          {item.inputType === 'url' && (
+                            <input
+                              type="url"
+                              inputMode="url"
+                              value={entry.note}
+                              onChange={(e) => handleEvidenceNoteChange(item.key, e.target.value)}
+                              placeholder={item.placeholder}
+                              className="w-full h-9 px-3 rounded-lg bg-[#070A12] border border-[rgba(255,255,255,0.08)] text-xs font-mono text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-[#2563EB]"
+                            />
+                          )}
+
+                          {item.inputType === 'text' && (
+                            <input
+                              type="text"
+                              value={entry.note}
+                              onChange={(e) => handleEvidenceNoteChange(item.key, e.target.value)}
+                              placeholder={item.placeholder}
+                              className="w-full h-9 px-3 rounded-lg bg-[#070A12] border border-[rgba(255,255,255,0.08)] text-xs text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-[#2563EB]"
+                            />
+                          )}
+
+                          {item.inputType === 'datetime' && (
+                            <input
+                              type="datetime-local"
+                              value={entry.note}
+                              onChange={(e) => handleEvidenceNoteChange(item.key, e.target.value)}
+                              className="w-full h-9 px-3 rounded-lg bg-[#070A12] border border-[rgba(255,255,255,0.08)] text-xs font-mono text-[#F8FAFC] focus:outline-none focus:border-[#2563EB]"
+                            />
+                          )}
+
+                          {(item.inputType === 'photo' || item.inputType === 'file') && (
+                            <label className="h-9 px-3 rounded-lg bg-[#151B2B] hover:bg-[#1F2937] border border-[rgba(255,255,255,0.1)] text-[11px] font-medium text-[#F8FAFC] inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                              <Paperclip className="w-3.5 h-3.5 text-[#38BDF8]" />
+                              <span>{item.uploadLabel}</span>
+                              <input
+                                type="file"
+                                multiple
+                                accept={item.accept}
+                                onChange={(e) => {
+                                  handleEvidenceFilesAdded(item.key, e.target.files);
+                                  e.target.value = '';
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                          )}
+
+                          {item.inputType === 'text_and_file' && (
+                            <div className="space-y-2">
+                              <textarea
+                                rows={2}
+                                value={entry.note}
+                                onChange={(e) => handleEvidenceNoteChange(item.key, e.target.value)}
+                                placeholder={item.placeholder}
+                                className="w-full p-2.5 rounded-lg bg-[#070A12] border border-[rgba(255,255,255,0.08)] text-xs text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-[#2563EB] resize-y"
+                              />
+                              <label className="h-9 px-3 rounded-lg bg-[#151B2B] hover:bg-[#1F2937] border border-[rgba(255,255,255,0.1)] text-[11px] font-medium text-[#F8FAFC] inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                                <Paperclip className="w-3.5 h-3.5 text-[#38BDF8]" />
+                                <span>{item.uploadLabel}</span>
+                                <input
+                                  type="file"
+                                  multiple
+                                  accept={item.accept}
+                                  onChange={(e) => {
+                                    handleEvidenceFilesAdded(item.key, e.target.files);
+                                    e.target.value = '';
+                                  }}
+                                  className="hidden"
+                                />
+                              </label>
+                            </div>
+                          )}
+
+                          {entry.files.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {entry.files.map((f, idx) => (
+                                <div
+                                  key={`${f.name}-${idx}`}
+                                  className="flex items-center gap-2 px-2 py-1 rounded bg-[#111827] border border-[rgba(255,255,255,0.08)] text-[11px]"
+                                >
+                                  {f.image_data_url && (
+                                    <img
+                                      src={f.image_data_url}
+                                      alt={f.name}
+                                      className="w-5 h-5 rounded object-cover"
+                                    />
+                                  )}
+                                  <span className="font-mono text-[#F8FAFC] max-w-[160px] truncate">{f.name}</span>
+                                  <span className="text-[#64748B] font-mono">
+                                    {(f.size_bytes / 1024).toFixed(0)}KB
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeEvidenceFile(item.key, idx)}
+                                    className="text-[#94A3B8] hover:text-[#F87171]"
+                                    aria-label={`Remove ${f.name}`}
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <span className="text-xs text-[#F8FAFC]">{item.label}</span>
-                  </label>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
             {/* Submit / Compile Action */}
             <div className="p-4 rounded-xl bg-[#0B1020] border border-[rgba(255,255,255,0.08)] flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="text-xs text-[#94A3B8]">
-                Clicking compile builds a formal PDF complaint document and logs evidentiary hashes.
+                Compiles a cybercrime-portal-ready PDF including all selected evidence, links, and attached photos.
               </div>
               <Button
                 type="submit"
@@ -397,10 +749,8 @@ Notice: Issued for legal and platform takedown compliance documentation.
           </form>
         </div>
 
-        {/* RIGHT COLUMN: Dynamic Guidance & Document Hub (5 Cols) */}
+        {/* RIGHT COLUMN */}
         <div className="lg:col-span-5 space-y-6">
-          
-          {/* Hub Navigation Tabs */}
           <div className="flex bg-[#0B1020] p-1 rounded-xl border border-[rgba(255,255,255,0.08)]">
             <button
               onClick={() => setActiveRightTab('guidance')}
@@ -424,11 +774,8 @@ Notice: Issued for legal and platform takedown compliance documentation.
             </button>
           </div>
 
-          {/* RIGHT TAB A: TAKEDOWN GUIDANCE & LEGAL PROVISIONS */}
           {activeRightTab === 'guidance' && (
             <div className="space-y-5">
-              
-              {/* Target Platform Takedown Route */}
               <div className="p-5 rounded-xl bg-[#111827] border border-[rgba(255,255,255,0.08)] space-y-3">
                 <div className="flex items-center justify-between border-b border-[rgba(255,255,255,0.06)] pb-2.5">
                   <span className="text-xs font-semibold text-[#F8FAFC] flex items-center gap-1.5">
@@ -447,14 +794,19 @@ Notice: Issued for legal and platform takedown compliance documentation.
                   </p>
                 </div>
 
-                <a href={selectedPlatformInfo.url} target="_blank" rel="noopener noreferrer" className="block pt-1">
-                  <Button size="sm" variant="outline" icon={ExternalLink} className="w-full justify-center">
-                    Open {formData.platform} Reporting Form
-                  </Button>
-                </a>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  icon={ExternalLink}
+                  href={selectedPlatformInfo.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full justify-center"
+                >
+                  Open {formData.platform} Reporting Form
+                </Button>
               </div>
 
-              {/* Statutory Provisions (India / International) */}
               <div className="p-5 rounded-xl bg-[#111827] border border-[rgba(255,255,255,0.08)] space-y-3">
                 <div className="flex items-center justify-between border-b border-[rgba(255,255,255,0.06)] pb-2.5">
                   <span className="text-xs font-semibold text-[#F8FAFC] flex items-center gap-1.5">
@@ -480,7 +832,6 @@ Notice: Issued for legal and platform takedown compliance documentation.
                 )}
               </div>
 
-              {/* Legal Disclaimer */}
               <div className="p-3 rounded-lg bg-[#070A12] border border-[rgba(255,255,255,0.06)] text-[11px] text-[#64748B] flex items-start gap-2">
                 <Info className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
                 <span>Informational guidance only. This framework does not constitute formal legal counsel.</span>
@@ -488,31 +839,29 @@ Notice: Issued for legal and platform takedown compliance documentation.
             </div>
           )}
 
-          {/* RIGHT TAB B: OFFICIAL COMPILED COMPLAINT DOCUMENT */}
           {activeRightTab === 'document' && (
             <div className="space-y-5">
               <div className="p-6 rounded-xl bg-[#111827] border border-[rgba(255,255,255,0.12)] space-y-5">
-                
-                {/* Document Header */}
                 <div className="flex justify-between items-start pb-4 border-b border-[rgba(255,255,255,0.08)]">
                   <div>
                     <span className="text-[10px] font-mono text-[#2563EB] font-semibold uppercase tracking-wider">
-                      FORMAL INCIDENT RECORD
+                      CYBERCRIME PORTAL SUBMISSION
                     </span>
                     <h3 className="text-base font-bold text-[#F8FAFC] mt-0.5">
-                      AI Deepfake & Takedown Complaint
+                      Cybercrime Incident & Synthetic Media Report
                     </h3>
                   </div>
-                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
-                    reportResult
-                      ? 'bg-[#34D399]/10 text-[#34D399] border-[#34D399]/30'
-                      : 'bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/30'
-                  }`}>
+                  <span
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                      reportResult
+                        ? 'bg-[#34D399]/10 text-[#34D399] border-[#34D399]/30'
+                        : 'bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/30'
+                    }`}
+                  >
                     {reportResult ? `ID: AEGIS-${reportResult.report_id}` : 'DRAFT PREVIEW'}
                   </span>
                 </div>
 
-                {/* Formatted Summary */}
                 <div className="space-y-3 text-xs">
                   <div className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-[#0B1020] border border-[rgba(255,255,255,0.06)] font-mono text-[11px]">
                     <div>
@@ -548,40 +897,50 @@ Notice: Issued for legal and platform takedown compliance documentation.
                   </div>
 
                   <div className="space-y-1.5">
-                    <span className="text-[#64748B] font-mono text-[10px] uppercase">Evidence Verified</span>
-                    <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono text-[#34D399]">
-                      <div>{checklist.screenshot ? '✓' : '✗'} Screenshot</div>
-                      <div>{checklist.post_url ? '✓' : '✗'} Post URL</div>
-                      <div>{checklist.username ? '✓' : '✗'} Account Username</div>
-                      <div>{checklist.timestamp ? '✓' : '✗'} Logged Timestamp</div>
-                    </div>
+                    <span className="text-[#64748B] font-mono text-[10px] uppercase">Evidence Provided</span>
+                    {selectedEvidenceItems.length > 0 ? (
+                      <ul className="space-y-2 text-[11px] bg-[#0B1020] p-3 rounded border border-[rgba(255,255,255,0.06)]">
+                        {selectedEvidenceItems.map((item) => (
+                          <li key={item.key} className="space-y-1">
+                            <span className="font-mono text-[#34D399] block">✓ {item.label}</span>
+                            {item.note_or_link && (
+                              <span className="text-[#94A3B8] block pl-4 break-all">
+                                {item.note_or_link}
+                              </span>
+                            )}
+                            {item.attachments.length > 0 && (
+                              <div className="pl-4 flex flex-wrap gap-1.5 pt-0.5">
+                                {item.attachments.map((f, idx) => (
+                                  <span
+                                    key={`${f.name}-${idx}`}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#111827] border border-[rgba(255,255,255,0.08)] font-mono text-[10px] text-[#38BDF8]"
+                                  >
+                                    {f.name}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-[11px] font-mono text-[#64748B] bg-[#0B1020] p-2.5 rounded border border-[rgba(255,255,255,0.06)]">
+                        No evidence items selected.
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                {/* Export & Download Actions */}
                 <div className="space-y-2 pt-2 border-t border-[rgba(255,255,255,0.08)]">
-                  {reportResult?.generated_template_url ? (
-                    <a
-                      href={getFullUrl(reportResult.generated_template_url)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block"
-                    >
-                      <Button variant="primary" icon={Download} className="w-full justify-center">
-                        Download Official PDF Report
-                      </Button>
-                    </a>
-                  ) : (
-                    <Button
-                      variant="primary"
-                      icon={FileText}
-                      loading={loading}
-                      onClick={handleCompileReport}
-                      className="w-full justify-center"
-                    >
-                      Compile Official PDF Document
-                    </Button>
-                  )}
+                  <Button
+                    variant="primary"
+                    icon={Download}
+                    loading={downloading || loading}
+                    onClick={handleDownloadReport}
+                    className="w-full justify-center"
+                  >
+                    {reportResult?.generated_template_url ? 'Download Official Report (PDF)' : 'Compile & Download Report (PDF)'}
+                  </Button>
 
                   <Button
                     variant="secondary"
@@ -595,7 +954,6 @@ Notice: Issued for legal and platform takedown compliance documentation.
               </div>
             </div>
           )}
-
         </div>
       </div>
     </div>

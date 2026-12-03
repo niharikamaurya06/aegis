@@ -1,0 +1,16 @@
+{
+  "name": "AEGIS — Image Safety Platform",
+  "short_name": "AEGIS",
+  "description": "Perceptual image immunization, deepfake detection, and fraud reporting.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070A12",
+  "theme_color": "#070A12",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

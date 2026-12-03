@@ -7,12 +7,28 @@ class DetectResponse(BaseModel):
     ela_heatmap_url: str
     explanation: str
 
+class EvidenceAttachment(BaseModel):
+    name: str
+    mime_type: str = ""
+    size_bytes: int = 0
+    sha256: Optional[str] = None
+    image_data_url: Optional[str] = None
+
+class EvidenceItemDetail(BaseModel):
+    label: str
+    note_or_link: Optional[str] = None
+    attachments: List[EvidenceAttachment] = Field(default_factory=list)
+
 class ReportCreate(BaseModel):
     platform: str
     region: str
     is_subject: bool
     evidence_urls: List[str] = Field(default_factory=list)
     description: str
+    account_handle: Optional[str] = None
+    date_discovered: Optional[str] = None
+    evidence_provided: List[str] = Field(default_factory=list)
+    evidence_details: List[EvidenceItemDetail] = Field(default_factory=list)
 
 class PlatformLink(BaseModel):
     name: str
@@ -37,3 +53,6 @@ class ImmunizeResponse(BaseModel):
     quality_score: float
     protection_strength_label: str
     processing_time_ms: int
+    immunizer: str
+    mask_mode_used: str
+

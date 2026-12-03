@@ -1,6 +1,6 @@
-# AEGIS & AutoShield — Image Safety & Protection Platform
+# AEGIS — Image Safety & Protection Platform
 
-**AEGIS / AutoShield** is an image-safety platform built for deepfake detection, formal fraud reporting, and perceptual image immunization.
+**AEGIS** is a responsive web & mobile-browser image-safety platform built for perceptual image immunization (`JND-SR-DCT-Shield`), deepfake detection (`EfficientNet-B0 + ELA`), and formal fraud reporting.
 
 ---
 
@@ -8,10 +8,19 @@
 
 ```
 aegis1/
-├── backend/          # FastAPI Python backend (Detection, ELA, Immunization, Reports)
-├── frontend/         # React Vite Web frontend
-├── mobile/           # React Native / Expo cross-platform Mobile & Web app (AutoShield)
-├── docs/             # Documentation (MODEL_SWAP.md)
+├── .github/workflows/  # GitHub Pages deployment workflow for frontend/
+├── backend/            # FastAPI backend (Detect, Immunize, Report)
+│   ├── app/            # API routes, config, DB models, services, storage
+│   ├── models/         # Local ML checkpoints (e.g. models/detect/efficientnet_b0_best.pth)
+│   ├── jnd_sr_shield.py# Vendored JND-SR-DCT-Shield engine (SD VAE DCT-PGD)
+│   ├── server.py       # Single-worker ASGI entrypoint exposing merged app
+│   ├── run_one.py      # Single-image GPU/CPU CLI diagnostic script
+│   ├── test_server.py  # Async Immunize API test (AEGIS_STUB=1)
+│   ├── test_shield.py  # JND-SR-DCT-Shield unit & failure-injection tests
+│   └── tests/          # Pytest suite (test_detect.py)
+├── frontend/           # Responsive React + Vite web & phone app (GitHub Pages ready)
+├── scripts/            # CLI scripts
+├── docs/               # Documentation (MODEL_SWAP.md)
 └── docker-compose.yml
 ```
 
@@ -19,73 +28,69 @@ aegis1/
 
 ## Quick Start Guide
 
-### 1. Mobile & Expo Web App (AutoShield)
+### 1. Backend Dependencies & GPU Setup (Windows / PowerShell)
 
-```bash
-cd mobile
-
-# Install mobile dependencies
-npm install
-
-# Option A: Run in Web Browser via Expo Web
-npm run web
-
-# Option B: Run on Mobile Emulator or Physical Device via Expo Go
-npm run start
+```powershell
+pip install diffusers transformers accelerate pillow numpy fastapi uvicorn python-multipart
+pip uninstall -y torch torchvision
+# Use cu124 on newer drivers, or cu118 on CUDA 11.7 drivers (e.g. NVIDIA Driver 517.00):
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+```
+Verify GPU access:
+```powershell
+python -c "import torch; print(torch.cuda.is_available())"
 ```
 
-- **Expo Web**: Runs in browser at `http://localhost:8081` or `http://localhost:19006`
-- **Expo Go App**: Scan the QR code with your iPhone (Camera) or Android (Expo Go app)
+### 2. Start Backend Server (Single Worker Required)
 
----
+> **Important:** Run with a **single worker** (`--workers 1`, the default) because the VAE model and in-memory job queue live in-process. Never pass `--workers > 1`.
 
-### 2. Backend Server (FastAPI)
-
-```bash
+```powershell
 cd backend
-pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn server:app --host 0.0.0.0 --port 8000
 ```
-- **Backend API**: `http://localhost:8000`
+- **Health Check**: `http://localhost:8000/health`
 - **Swagger Docs**: `http://localhost:8000/docs`
+- **Optional Env Knobs**:
+  - `AEGIS_STUB=1` — run with lightweight stub encoder (no GPU / VAE download)
+  - `AEGIS_ITERS=60` — max PGD iterations (default `60`)
+  - `AEGIS_BUDGET_S=90` — wall-clock time budget in seconds (default `90`)
+  - `AEGIS_OUT=aegis_out` — temporary PNG output directory (auto-cleaned after 30 minutes)
 
----
+### 3. Start Frontend Web & Phone App (React + Vite)
 
-### 3. Docker Compose (Backend + Web)
-
-```bash
-docker-compose up --build
+```powershell
+cd frontend
+npm install
+npm run dev
 ```
-- **Web Frontend**: `http://localhost:3000`
-- **Backend API**: `http://localhost:8000`
+- Open `http://localhost:3000` on desktop, or `http://<your-laptop-LAN-ip>:3000` from a phone on the same Wi-Fi.
+- When accessed via a LAN IP on port `3000`, the frontend automatically targets `http://<your-laptop-LAN-ip>:8000`. You can also set or test any backend URL using the **API** button in the top-right header.
 
 ---
 
-## Mobile Application Features (AutoShield)
+## Verification Commands
 
-1. **Home Screen (`app/index.jsx`)**:
-   - Utilitarian module cards for Immunize, Detect, and Report.
-   - Uncertainty notice explaining that AI-derived results are statistical estimates.
+```powershell
+cd backend
 
-2. **Immunize Screen (`app/immunize.jsx`)**:
-   - Photo selection via Camera / Gallery with `expo-image-picker`.
-   - Before / After image preview toggle.
-   - Plain-language non-absolute protection strength label:
-     *"Protection strength: Moderate — may be reduced by screenshots or heavy re-encoding."*
-   - Save / Download action.
+# 1. API contract tests (stub mode, no GPU required)
+$env:AEGIS_STUB="1"; python test_server.py
 
-3. **Detect Screen (`app/detect.jsx`)**:
-   - Image picker and processing progress state.
-   - Categorized Confidence Band (*Low / Moderate / High likelihood of AI editing*) instead of a bare percentage.
-   - Error Level Analysis (ELA) heatmap viewer.
-   - Short explanation with stated model limitations.
-   - Quick jump to Report Fraud if manipulation is flagged.
+# 2. Engine unit & failure-injection tests
+python test_shield.py
 
-4. **Report Screen (`app/report.jsx`)**:
-   - Multi-step guided wizard (Intake Form → Evidence Checklist → PDF Generation & Platform Portals).
-   - Offline-cached platform links (Instagram, X, Facebook, YouTube) and legal provisions (India IT Act 2000 & BNS 2023).
+# 3. Real GPU single-image check (first run downloads stabilityai/sd-vae-ft-mse ~300 MB)
+python run_one.py tests/samples/real_photo.jpg
+
+# 4. Detect module tests
+cd ..
+python -m pytest backend/tests/test_detect.py -v
+```
 
 ---
 
-## Documentation
-- See [`docs/MODEL_SWAP.md`](file:///d:/Niharika%20Maurya-D/COLLEGE/aegis/aegis1/docs/MODEL_SWAP.md) for swapping ML classifier or immunizer models.
+## Deploying to GitHub Pages
+
+1. Push to `main`. `.github/workflows/deploy-pages.yml` builds `frontend/` (`npm run build` with `base: './'`) and deploys `frontend/dist` to GitHub Pages.
+2. Host `backend/` separately on a GPU/CPU machine and configure `VITE_API_BASE_URL` (GitHub Actions variable) or set the backend URL in the app's **API** modal.

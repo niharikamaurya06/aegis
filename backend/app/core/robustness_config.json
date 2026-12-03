@@ -1,0 +1,24 @@
+{
+  "_comment": "PLACEHOLDER CONFIG: Threshold values below are initial placeholders to be replaced with measured empirical degradation-curve data.",
+  "status": "placeholder",
+  "ssim_thresholds": [
+    {
+      "min_ssim": 0.95,
+      "max_ssim": 1.00,
+      "strength_level": "High",
+      "label": "Protection strength: High — reduces likelihood of AI editing. May be reduced by heavy compression or screenshots."
+    },
+    {
+      "min_ssim": 0.85,
+      "max_ssim": 0.95,
+      "strength_level": "Moderate",
+      "label": "Protection strength: Moderate — raises difficulty of AI editing. Performance may decrease after social media re-encoding."
+    },
+    {
+      "min_ssim": 0.00,
+      "max_ssim": 0.85,
+      "strength_level": "Low",
+      "label": "Protection strength: Low — minor disruption effect. Visual quality trade-off active."
+    }
+  ]
+}

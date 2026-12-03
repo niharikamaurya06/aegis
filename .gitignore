@@ -50,5 +50,13 @@ Thumbs.db
 # Runtime Storage
 backend/app/storage/*
 !backend/app/storage/.gitkeep
+aegis_out/
+backend/aegis_out/
+immunized.png
+
+# Model Weights (do not commit .pth checkpoints to plain git)
+*.pth
+backend/models/detect/*.pth
+
 
 

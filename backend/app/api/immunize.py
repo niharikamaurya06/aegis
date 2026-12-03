@@ -1,82 +1,176 @@
-import os
-import uuid
+"""
+Async JND-SR-DCT-Shield Immunize router (merged from server.py).
+
+Routes:
+  POST /immunize          multipart: image (+ optional mask) -> {job_id}
+  GET  /immunize/{job_id} -> {status, progress, ...result when done}
+  GET  /files/{name}      -> immunized PNG
+  GET  /health            -> {ok, device, queued}
+"""
 import io
+import logging
+import os
+import queue
+import sys
+import threading
 import time
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
-from sqlalchemy.orm import Session
+import uuid
+from pathlib import Path
+
+from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from PIL import Image
 
-from app.core.db import get_db
-from app.core.config import STORAGE_DIR
-from app.models.job import ImmunizationJob
-from app.schemas.schemas import ImmunizeResponse
-from app.services.immunization.perturb import immunize
+# Ensure backend/ root is importable when running from repo root or tests
+_BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
+
+from jnd_sr_shield import JNDSRShield, ShieldConfig, load_sd_vae
+
+log = logging.getLogger("aegis")
+OUT = Path(os.environ.get("AEGIS_OUT", "aegis_out"))
+OUT.mkdir(exist_ok=True)
+MAX_BYTES = 15 * 1024 * 1024
+TTL_S = 30 * 60  # PRD privacy: don't keep images beyond the session
+JOBS: dict = {}
+Q: "queue.Queue" = queue.Queue(maxsize=8)
+STATE = {"shield": None, "worker_started": False}
 
 router = APIRouter()
+root_router = APIRouter()
 
-ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp", "image/jpg"}
-MAX_FILE_SIZE = 15 * 1024 * 1024  # 15MB
 
-@router.post("", response_model=ImmunizeResponse)
-@router.post("/", response_model=ImmunizeResponse)
-async def immunize_endpoint(
-    file: UploadFile = File(...),
-    mask_mode: str = Form("full-frame"),
-    db: Session = Depends(get_db)
-):
-    """
-    POST /immunize endpoint for lightweight perceptual adversarial protection with SSIM guardrail.
-    """
-    if file.content_type and file.content_type.lower() not in ALLOWED_MIME_TYPES:
-        ext = os.path.splitext(file.filename)[1].lower()
-        if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
-            raise HTTPException(status_code=400, detail="Invalid image format. Supported formats: JPG, PNG, WEBP.")
+def _label(res):
+    if res.status == "rejected":
+        return "Not processed"
+    if not res.protected:
+        return "Not protected — image returned without effective protection"
+    return "Reduces the likelihood of successful AI edits — may be reduced by screenshots or heavy compression"
 
-    contents = await file.read()
-    if len(contents) > MAX_FILE_SIZE:
-        raise HTTPException(status_code=400, detail="File size exceeds maximum 15MB limit.")
 
+def _cleanup():
+    now = time.time()
+    for f in OUT.glob("*.png"):
+        if now - f.stat().st_mtime > TTL_S:
+            f.unlink(missing_ok=True)
+    for k in [k for k, j in JOBS.items() if now - j["created"] > TTL_S]:
+        JOBS.pop(k, None)
+
+
+def _worker():
+    while True:
+        job_id, img, mask = Q.get()
+        job = JOBS.get(job_id)
+        if job is None:
+            continue
+        job["status"] = "running"
+        try:
+            def prog(i, n):
+                job["progress"] = round(i / max(1, n), 2)
+
+            res = STATE["shield"].immunize(img, mask, on_progress=prog)
+            job.update(
+                status="done",
+                progress=1.0,
+                result_status=res.status,
+                protected=res.protected,
+                reason=res.reason,
+                metrics=res.metrics,
+                protection_strength_label=_label(res),
+            )
+            if res.image is not None:
+                name = f"{job_id}.png"
+                res.image.save(OUT / name)
+                job["immunized_image_url"] = f"/files/{name}"
+        except Exception as e:  # worker must never die
+            log.exception("job failed")
+            job.update(status="failed", reason=type(e).__name__)
+
+
+def init_immunize_service():
+    """Load the VAE (or stub) once at startup and launch the single GPU worker thread."""
+    if STATE["shield"] is None:
+        if os.environ.get("AEGIS_STUB"):
+            import torch.nn as nn
+
+            class Stub(nn.Module):
+                def __init__(s):
+                    super().__init__()
+                    s.encoder = nn.Conv2d(3, 8, 8, 8, bias=False)
+                    s.quant_conv = None
+
+            vae, dev = Stub(), "cpu"
+        else:
+            import torch
+
+            dev = "cuda" if torch.cuda.is_available() else "cpu"
+            vae = load_sd_vae(dev)
+
+        cfg = ShieldConfig(
+            max_iters=int(os.environ.get("AEGIS_ITERS", 60)),
+            time_budget_s=float(os.environ.get("AEGIS_BUDGET_S", 90)),
+        )
+        STATE["shield"] = JNDSRShield(vae, dev, cfg)
+        log.warning("Aegis Immunize ready on %s", dev)
+
+    if not STATE["worker_started"]:
+        threading.Thread(target=_worker, daemon=True).start()
+        STATE["worker_started"] = True
+
+
+@root_router.get("/health")
+def health():
+    return {
+        "ok": STATE["shield"] is not None,
+        "device": str(STATE["shield"].device) if STATE["shield"] else None,
+        "queued": Q.qsize(),
+    }
+
+
+@router.post("")
+@router.post("/")
+async def immunize(image: UploadFile = File(...), mask: UploadFile = File(None)):
+    data = await image.read()
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, "Image larger than 15 MB")
     try:
-        image = Image.open(io.BytesIO(contents))
-        image.verify()
-        image = Image.open(io.BytesIO(contents))
+        img = Image.open(io.BytesIO(data))
+        img.load()
+        if img.format not in ("JPEG", "PNG", "WEBP"):
+            raise ValueError
     except Exception:
-        raise HTTPException(status_code=400, detail="Corrupted or invalid image file.")
+        raise HTTPException(415, "Upload a JPEG, PNG or WEBP image")
 
-    start_time = time.time()
+    m = None
+    if mask is not None:
+        try:
+            m = Image.open(io.BytesIO(await mask.read())).convert("L")
+        except Exception:
+            raise HTTPException(415, "Mask must be an image")
 
-    # 1. Save original image
-    file_id = str(uuid.uuid4())[:8]
-    ext = os.path.splitext(file.filename)[1].lower() or ".jpg"
-    orig_filename = f"immunize_orig_{file_id}{ext}"
-    orig_path = os.path.join(STORAGE_DIR, orig_filename)
-    image.save(orig_path)
+    _cleanup()
+    job_id = uuid.uuid4().hex
+    JOBS[job_id] = {"status": "queued", "progress": 0.0, "created": time.time()}
+    try:
+        Q.put_nowait((job_id, img, m))
+    except queue.Full:
+        JOBS.pop(job_id, None)
+        raise HTTPException(429, "Server busy, try again shortly")
+    return {"job_id": job_id}
 
-    # 2. Run Immunization Interface
-    immunized_image, ssim_score = immunize(image)
 
-    # 3. Save Immunized output image
-    immunized_filename = f"immunized_{file_id}.png"
-    immunized_path = os.path.join(STORAGE_DIR, immunized_filename)
-    immunized_image.save(immunized_path, "PNG")
+@router.get("/{job_id}")
+def status(job_id: str):
+    j = JOBS.get(job_id)
+    if j is None:
+        raise HTTPException(404, "Unknown or expired job")
+    return {k: v for k, v in j.items() if k != "created"}
 
-    elapsed_ms = int((time.time() - start_time) * 1000)
 
-    # 4. Save to Database
-    job = ImmunizationJob(
-        original_image_ref=f"/storage/{orig_filename}",
-        immunized_image_ref=f"/storage/{immunized_filename}",
-        ssim_score=ssim_score
-    )
-    db.add(job)
-    db.commit()
-    db.refresh(job)
-
-    label = "Protection strength: Moderate (Lightweight Perceptual Protection) — protection may be reduced by screenshots or heavy re-encoding."
-
-    return ImmunizeResponse(
-        immunized_image_url=f"/storage/{immunized_filename}",
-        quality_score=ssim_score,
-        protection_strength_label=label,
-        processing_time_ms=elapsed_ms
-    )
+@root_router.get("/files/{name}")
+def files(name: str):
+    f = OUT / Path(name).name
+    if not f.exists():
+        raise HTTPException(404, "Expired or missing")
+    return FileResponse(f, media_type="image/png")

@@ -33,7 +33,8 @@ async def create_report(payload: ReportCreate, db: Session = Depends(get_db)):
     db.refresh(report_job)
 
     # 2. Generate PDF document using Jinja2 + fpdf2
-    pdf_filename = generate_report_pdf(report_job.id, payload.dict())
+    payload_data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+    pdf_filename = generate_report_pdf(report_job.id, payload_data)
     pdf_url = f"/storage/{pdf_filename}"
 
     # 3. Update DB record with template reference

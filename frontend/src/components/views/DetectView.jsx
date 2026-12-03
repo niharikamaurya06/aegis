@@ -84,7 +84,7 @@ export default function DetectView({ onNavigateReport }) {
                     <div className="absolute inset-0 bg-[#070A12]/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-2 z-20">
                       <div className="w-full h-1 bg-[#38BDF8] shadow-[0_0_12px_#38BDF8] animate-pulse"></div>
                       <span className="text-xs font-mono font-medium text-[#F8FAFC]">
-                        Running SigLIP & ELA Matrix Analysis...
+                        Running EfficientNet-B0 & ELA Analysis...
                       </span>
                     </div>
                   )}
@@ -103,7 +103,7 @@ export default function DetectView({ onNavigateReport }) {
                   </div>
                   <div className="flex justify-between py-1.5 border-b border-[rgba(255,255,255,0.06)]">
                     <span>Analysis Methods:</span>
-                    <span className="font-mono text-[#38BDF8]">SigLIP + ELA</span>
+                    <span className="font-mono text-[#38BDF8]">EfficientNet-B0 + ELA</span>
                   </div>
                 </div>
 
@@ -149,7 +149,7 @@ export default function DetectView({ onNavigateReport }) {
             <h3 className="text-sm font-semibold text-[#F8FAFC]">Analysis Result</h3>
 
             <ConfidenceMeter
-              likelihood={result.cnn_score > 0.70 ? 'HIGH' : result.cnn_score > 0.35 ? 'MODERATE' : 'LOW'}
+              likelihood={result.cnn_score > 0.65 ? 'HIGH' : result.cnn_score >= 0.35 ? 'MODERATE' : 'LOW'}
               confidence={Math.round(result.cnn_score * 100)}
               band={result.cnn_confidence_band}
               explanation={result.explanation}

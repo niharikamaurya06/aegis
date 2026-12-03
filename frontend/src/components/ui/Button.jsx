@@ -10,7 +10,10 @@ export default function Button({
   loading = false,
   icon: Icon,
   className = '',
-  type = 'button'
+  type = 'button',
+  href,
+  target,
+  rel,
 }) {
   const baseStyles = "inline-flex items-center justify-center font-medium rounded-lg transition-all focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]";
   
@@ -28,19 +31,34 @@ export default function Button({
     danger: "bg-[#F87171] hover:bg-[#EF4444] text-white shadow-sm"
   };
 
-  return (
-    <button
-      type={type}
-      onClick={onClick}
-      disabled={disabled || loading}
-      className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
-    >
+  const classes = `${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`;
+  const content = (
+    <>
       {loading ? (
         <Loader2 className="w-4 h-4 animate-spin text-current" />
       ) : Icon ? (
         <Icon className="w-4 h-4 text-current" />
       ) : null}
       <span>{children}</span>
+    </>
+  );
+
+  if (href && !disabled && !loading) {
+    return (
+      <a href={href} target={target} rel={rel} onClick={onClick} className={classes}>
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled || loading}
+      className={classes}
+    >
+      {content}
     </button>
   );
 }
