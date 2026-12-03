@@ -29,7 +29,6 @@ export default function BeforeAfterSlider({ originalUrl, protectedUrl }) {
     async function computeNoiseMap() {
       setNoiseLoading(true);
       try {
-        // Fetch protected image as a local blob so canvas pixel reads never taint across origins
         let protSrc = protectedUrl;
         if (!protectedUrl.startsWith('blob:') && !protectedUrl.startsWith('data:')) {
           const resp = await fetch(protectedUrl);
@@ -98,46 +97,55 @@ export default function BeforeAfterSlider({ originalUrl, protectedUrl }) {
   }, [originalUrl, protectedUrl]);
 
   return (
-    <div className="w-full flex flex-col gap-3">
-      {/* View Mode Controls */}
-      <div className="flex items-center justify-between bg-[#0B1020] p-1.5 rounded-lg border border-[rgba(255,255,255,0.08)]">
-        <span className="text-xs font-mono text-[#94A3B8] px-2 hidden sm:inline">Image Viewer:</span>
-        <div className="flex items-center gap-1 w-full sm:w-auto">
+    <div className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+      {/* Top Toolbar matching Stitch Segmented Group */}
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <span className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
+          Image viewer
+        </span>
+        <div
+          className="inline-flex flex-wrap rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-1"
+          role="group"
+          aria-label="Preview mode"
+        >
           <button
+            type="button"
             onClick={() => setMode('original')}
-            className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+            className={`px-3 py-1 rounded-sm text-label-sm transition-colors duration-state-change ${
               mode === 'original'
-                ? 'bg-[#151B2B] text-[#F8FAFC] border border-[rgba(255,255,255,0.12)]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
             }`}
           >
             Original
           </button>
           <button
+            type="button"
             onClick={() => setMode('protected')}
-            className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+            className={`px-3 py-1 rounded-sm text-label-sm transition-colors duration-state-change ${
               mode === 'protected'
-                ? 'bg-[#6366F1] text-white shadow-sm'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
             }`}
           >
             Protected
           </button>
           <button
+            type="button"
             onClick={() => setMode('visualization')}
-            className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+            className={`px-3 py-1 rounded-sm text-label-sm transition-colors duration-state-change ${
               mode === 'visualization'
-                ? 'bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/40'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
             }`}
           >
-            Protection Visualization
+            Noise Map (10×)
           </button>
         </div>
       </div>
 
       {/* Main Image Frame */}
-      <div className="relative w-full aspect-[4/3] bg-[#070A12] rounded-xl overflow-hidden border border-[rgba(255,255,255,0.08)] flex items-center justify-center">
+      <div className="relative w-full aspect-[4/3] rounded overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-center">
         {mode === 'original' && (
           <img src={originalUrl} alt="Original" className="object-contain w-full h-full" />
         )}
@@ -151,27 +159,29 @@ export default function BeforeAfterSlider({ originalUrl, protectedUrl }) {
             {noiseMapUrl ? (
               <img src={noiseMapUrl} alt="JND-SR Noise (10x)" className="object-contain w-full h-full" />
             ) : (
-              <span className="text-xs font-mono text-[#94A3B8]">
+              <span className="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {noiseLoading ? 'Computing 10x noise map...' : 'Noise map unavailable'}
               </span>
             )}
-            <div className="absolute top-3 left-3 bg-[#0B1020]/90 backdrop-blur-md px-2.5 py-1 rounded border border-[#38BDF8]/40 text-[10px] font-mono text-[#38BDF8]">
-              JND-SR Noise (10× Amplified Pixel Difference)
-            </div>
           </div>
         )}
+      </div>
 
-        {/* Badge Overlay */}
-        <div className="absolute bottom-3 left-3 bg-[#070A12]/90 backdrop-blur-md px-2.5 py-1 rounded border border-[rgba(255,255,255,0.08)] text-[11px] font-mono text-[#F8FAFC] flex items-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#34D399]" />
+      {/* Caption strip */}
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span className="inline-flex items-center gap-gutter-xs text-body-md">
+          <ShieldCheck className="w-4 h-4 text-success shrink-0" />
           <span>
             {mode === 'original'
-              ? 'Original Source'
+              ? 'Original uploaded image'
               : mode === 'protected'
-              ? 'AEGIS Protected'
-              : 'JND-SR Noise (10x)'}
+              ? 'AEGIS immunized output'
+              : 'JND-SR Noise (10× amplified pixel difference)'}
           </span>
-        </div>
+        </span>
+        <span className="font-mono text-mono-md tabular-nums">
+          {mode === 'visualization' ? '|orig - imm| × 10' : 'JND-SR-DCT'}
+        </span>
       </div>
     </div>
   );

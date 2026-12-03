@@ -1,31 +1,39 @@
 import React, { useState } from 'react';
-import { Eye, Info, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Eye } from 'lucide-react';
 
 export default function ELAViewer({ originalUrl, heatmapUrl, cnnScore = 0.87, confidenceBand = 'High likelihood' }) {
   const [activeTab, setActiveTab] = useState('ela'); // 'original' | 'ela'
 
   return (
-    <div className="w-full space-y-4">
-      {/* Tabs */}
-      <div className="flex items-center justify-between bg-[#0B1020] p-1.5 rounded-lg border border-[rgba(255,255,255,0.08)]">
-        <span className="text-xs font-mono text-[#94A3B8] px-2">Forensic Viewer:</span>
-        <div className="flex items-center gap-1">
+    <div className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+      {/* Header & Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <span className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
+          Forensic viewer
+        </span>
+        <div
+          className="inline-flex rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-1"
+          role="group"
+          aria-label="Forensic view mode"
+        >
           <button
+            type="button"
             onClick={() => setActiveTab('original')}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+            className={`px-3 py-1 rounded-sm text-label-sm transition-colors duration-state-change ${
               activeTab === 'original'
-                ? 'bg-[#151B2B] text-[#F8FAFC] border border-[rgba(255,255,255,0.12)]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
             }`}
           >
             Original
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('ela')}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+            className={`px-3 py-1 rounded-sm text-label-sm transition-colors duration-state-change ${
               activeTab === 'ela'
-                ? 'bg-[#6366F1] text-white shadow-sm'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
             }`}
           >
             ELA Analysis
@@ -34,47 +42,60 @@ export default function ELAViewer({ originalUrl, heatmapUrl, cnnScore = 0.87, co
       </div>
 
       {/* Main Image Frame */}
-      <div className="relative w-full aspect-[4/3] bg-[#070A12] rounded-xl overflow-hidden border border-[rgba(255,255,255,0.08)] flex items-center justify-center">
+      <div className="relative w-full aspect-[4/3] rounded overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-center">
         <img
           src={activeTab === 'ela' ? (heatmapUrl || originalUrl) : originalUrl}
           alt={activeTab === 'ela' ? 'ELA Analysis' : 'Original Image'}
           className="object-contain w-full h-full"
         />
+      </div>
 
-        <div className="absolute bottom-3 left-3 bg-[#070A12]/90 backdrop-blur-md px-2.5 py-1 rounded border border-[rgba(255,255,255,0.08)] text-[11px] font-mono text-[#F8FAFC] flex items-center gap-1.5">
-          <Eye className="w-3.5 h-3.5 text-[#38BDF8]" />
+      <div className="flex items-center justify-between text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span className="inline-flex items-center gap-gutter-xs text-body-md">
+          <Eye className="w-4 h-4 text-light-primary dark:text-dark-primary shrink-0" />
           <span>{activeTab === 'ela' ? 'Error Level Analysis (Quality 90)' : 'Original Source'}</span>
+        </span>
+      </div>
+
+      {/* Analysis Signals Grid */}
+      <div className="grid grid-cols-3 gap-gutter-sm">
+        <div className="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-xs">
+          <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Classifier
+          </span>
+          <span className="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface">
+            {confidenceBand.split(' ')[0]}
+          </span>
+        </div>
+        <div className="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-xs">
+          <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            ELA Matrix
+          </span>
+          <span className="font-mono text-mono-md text-warning dark:text-dark-tertiary">
+            Analyzed
+          </span>
+        </div>
+        <div className="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-xs">
+          <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Confidence
+          </span>
+          <span className="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+            {(cnnScore * 100).toFixed(0)}%
+          </span>
         </div>
       </div>
 
       {/* Explanation Text & Caveat */}
-      <div className="p-3.5 rounded-xl bg-[#0B1020] border border-[rgba(255,255,255,0.06)] space-y-2">
-        <h4 className="text-xs font-semibold text-[#F8FAFC]">Error Level Analysis</h4>
-        <p className="text-xs text-[#94A3B8] leading-relaxed">
+      <div className="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 space-y-gutter-sm">
+        <h4 className="font-headline text-label-lg text-light-on-surface dark:text-dark-on-surface">
+          Error Level Analysis
+        </h4>
+        <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
           ELA highlights differences in compression behavior across an image. Unusual regions can indicate editing, but compression artifacts alone do not prove manipulation.
         </p>
-        <p className="text-[11px] text-[#94A3B8]/80 leading-relaxed pt-1 border-t border-[rgba(255,255,255,0.04)] font-sans">
+        <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant pt-gutter-sm border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
           ELA is most reliable on images that have gone through few compression cycles. Heavily compressed or previously re-saved images (e.g. screenshots, images re-uploaded multiple times) can show diffuse noise across the whole frame rather than isolating edited regions.
         </p>
-      </div>
-
-      {/* Analysis Signals */}
-      <div className="p-4 rounded-xl bg-[#0B1020] border border-[rgba(255,255,255,0.08)] space-y-3">
-        <h4 className="text-xs font-mono text-[#94A3B8] uppercase">Analysis Signals</h4>
-        <div className="grid grid-cols-3 gap-2 text-xs">
-          <div className="p-2 rounded bg-[#111827] border border-[rgba(255,255,255,0.06)]">
-            <span className="text-[10px] text-[#64748B] block">Classifier</span>
-            <span className="font-mono font-semibold text-[#F87171]">{confidenceBand.split(' ')[0]}</span>
-          </div>
-          <div className="p-2 rounded bg-[#111827] border border-[rgba(255,255,255,0.06)]">
-            <span className="text-[10px] text-[#64748B] block">ELA Matrix</span>
-            <span className="font-mono font-semibold text-[#F59E0B]">Anomalous</span>
-          </div>
-          <div className="p-2 rounded bg-[#111827] border border-[rgba(255,255,255,0.06)]">
-            <span className="text-[10px] text-[#64748B] block">Confidence</span>
-            <span className="font-mono font-semibold text-[#F8FAFC]">{(cnnScore * 100).toFixed(0)}%</span>
-          </div>
-        </div>
       </div>
     </div>
   );

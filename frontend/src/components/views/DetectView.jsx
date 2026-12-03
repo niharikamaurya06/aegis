@@ -44,25 +44,28 @@ export default function DetectView({ onNavigateReport }) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8 pb-28 md:pb-12">
+    <div className="max-w-[1200px] w-full mx-auto px-gutter-md md:px-gutter-xl py-gutter-lg md:py-section flex flex-col gap-gutter-lg md:gap-gutter-xl">
       {/* Header */}
-      <div className="space-y-2">
-        <span className="text-[11px] font-mono tracking-widest text-[#38BDF8] font-semibold uppercase">
-          DETECT
+      <div className="flex flex-col gap-gutter-xs">
+        <span className="font-mono text-label-sm tracking-wider uppercase text-light-primary dark:text-dark-primary">
+          Detect
         </span>
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#F8FAFC] tracking-tight">
-          Analyze an image for manipulation.
+        <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          Detect &amp; inspect an image
         </h1>
-        <p className="text-xs sm:text-sm text-[#94A3B8] max-w-2xl leading-relaxed">
-          Inspect visual patterns associated with AI-generated or modified imagery.
+        <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose">
+          Inspect visual patterns associated with AI-generated or modified imagery using EfficientNet-B0 and Error Level Analysis.
         </p>
       </div>
 
       {/* Error Banner */}
       {error && (
-        <div className="p-4 rounded-xl bg-[#111827] border border-[#F87171]/40 flex items-center justify-between text-xs text-[#F87171]">
-          <span>{error}</span>
-          <Button size="sm" variant="outline" onClick={handleRunDetection}>
+        <div className="p-gutter-md rounded border border-light-error/50 dark:border-dark-error/50 bg-light-error-container/50 dark:bg-dark-error-container/30 flex items-center justify-between gap-gutter-md text-body-md text-light-on-error-container dark:text-dark-on-error-container">
+          <span className="inline-flex items-center gap-gutter-xs">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </span>
+          <Button size="sm" variant="secondary" onClick={handleRunDetection}>
             Try Again
           </Button>
         </div>
@@ -70,72 +73,95 @@ export default function DetectView({ onNavigateReport }) {
 
       {/* Workspace Area */}
       {!result ? (
-        <div className="space-y-6">
+        <div>
           {!selectedFile ? (
             <UploadArea onFileSelected={handleFileSelected} title="Upload an image to analyze" />
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Image Preview Area */}
-              <div className="lg:col-span-7 space-y-4">
-                <div className="relative w-full aspect-[4/3] bg-[#070A12] rounded-xl overflow-hidden border border-[rgba(255,255,255,0.08)] flex items-center justify-center">
-                  <img src={previewUrl} alt="Upload Preview" className="object-contain w-full h-full" />
-
-                  {loading && (
-                    <div className="absolute inset-0 bg-[#070A12]/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-2 z-20">
-                      <div className="w-full h-1 bg-[#38BDF8] shadow-[0_0_12px_#38BDF8] animate-pulse"></div>
-                      <span className="text-xs font-mono font-medium text-[#F8FAFC]">
-                        Running EfficientNet-B0 & ELA Analysis...
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Action Controls Panel */}
-              <div className="lg:col-span-5 p-6 rounded-xl bg-[#111827] border border-[rgba(255,255,255,0.08)] space-y-5">
-                <h3 className="text-sm font-semibold text-[#F8FAFC]">Forensic Analysis Setup</h3>
-                <div className="space-y-3 text-xs text-[#94A3B8]">
-                  <div className="flex justify-between py-1.5 border-b border-[rgba(255,255,255,0.06)]">
-                    <span>Selected File:</span>
-                    <span className="font-mono text-[#F8FAFC] truncate max-w-[180px]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+              {/* Left: Image Preview */}
+              <section className="col-span-1 lg:col-span-7">
+                <div className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+                  <div className="flex items-center justify-between">
+                    <span className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
+                      Image to inspect
+                    </span>
+                    <span className="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant truncate max-w-[220px]">
                       {selectedFile.name}
                     </span>
                   </div>
-                  <div className="flex justify-between py-1.5 border-b border-[rgba(255,255,255,0.06)]">
-                    <span>Analysis Methods:</span>
-                    <span className="font-mono text-[#38BDF8]">EfficientNet-B0 + ELA</span>
+
+                  <div className="relative w-full aspect-[4/3] rounded overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-center">
+                    <img src={previewUrl} alt="Upload Preview" className="object-contain w-full h-full" />
+
+                    {loading && (
+                      <div className="absolute inset-0 bg-light-background/90 dark:bg-dark-background/90 backdrop-blur-sm flex flex-col items-center justify-center p-gutter-lg text-center gap-gutter-md z-20">
+                        <div className="w-full max-w-xs h-1.5 rounded-full bg-light-primary dark:bg-dark-primary animate-pulse" />
+                        <span className="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface">
+                          Running EfficientNet-B0 &amp; ELA Analysis...
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
+              </section>
 
-                <div className="space-y-2 pt-2">
-                  <Button
-                    variant="primary"
-                    icon={Eye}
-                    loading={loading}
-                    onClick={handleRunDetection}
-                    className="w-full"
-                  >
-                    Analyze Image
-                  </Button>
+              {/* Right: Setup & Run */}
+              <section className="col-span-1 lg:col-span-5">
+                <article className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-lg">
+                  <header className="flex flex-col gap-gutter-xs">
+                    <h2 className="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                      Forensic analysis setup
+                    </h2>
+                    <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      Runs both synthetic face detection and Quality-90 compression analysis.
+                    </p>
+                  </header>
 
-                  <Button
-                    variant="ghost"
-                    onClick={resetAll}
-                    disabled={loading}
-                    className="w-full text-xs"
-                  >
-                    Choose Different Image
-                  </Button>
-                </div>
-              </div>
+                  <div className="flex flex-col gap-gutter-sm border-t border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-md">
+                    <div className="flex items-center justify-between text-body-md">
+                      <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">File</span>
+                      <span className="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface truncate max-w-[180px]">
+                        {selectedFile.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-body-md">
+                      <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">Methods</span>
+                      <span className="font-mono text-mono-md text-light-primary dark:text-dark-primary">
+                        EfficientNet-B0 + ELA
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-gutter-sm">
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      icon={Eye}
+                      loading={loading}
+                      onClick={handleRunDetection}
+                      className="w-full"
+                    >
+                      Analyze Image
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      onClick={resetAll}
+                      disabled={loading}
+                      className="w-full"
+                    >
+                      Choose Different Image
+                    </Button>
+                  </div>
+                </article>
+              </section>
             </div>
           )}
         </div>
       ) : (
         /* DETECT RESULT FORENSIC WORKSPACE */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Forensic Viewer (Left 60%) */}
-          <div className="lg:col-span-7 space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          <div className="col-span-1 lg:col-span-7">
             <ELAViewer
               originalUrl={previewUrl}
               heatmapUrl={getFullUrl(result.ela_heatmap_url)}
@@ -144,38 +170,36 @@ export default function DetectView({ onNavigateReport }) {
             />
           </div>
 
-          {/* Analysis Result Panel (Right 40%) */}
-          <div className="lg:col-span-5 p-6 rounded-xl bg-[#111827] border border-[rgba(255,255,255,0.08)] space-y-6">
-            <h3 className="text-sm font-semibold text-[#F8FAFC]">Analysis Result</h3>
+          <div className="col-span-1 lg:col-span-5">
+            <article className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-lg">
+              <h2 className="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                Inspection result
+              </h2>
 
-            <ConfidenceMeter
-              likelihood={result.cnn_score > 0.65 ? 'HIGH' : result.cnn_score >= 0.35 ? 'MODERATE' : 'LOW'}
-              confidence={Math.round(result.cnn_score * 100)}
-              band={result.cnn_confidence_band}
-              explanation={result.explanation}
-            />
+              <ConfidenceMeter
+                likelihood={result.cnn_score > 0.65 ? 'HIGH' : result.cnn_score >= 0.35 ? 'MODERATE' : 'LOW'}
+                confidence={Math.round(result.cnn_score * 100)}
+                band={result.cnn_confidence_band}
+                explanation={result.explanation}
+              />
 
-            <div className="space-y-2.5 pt-2">
-              {result.cnn_score > 0.35 && (
-                <Button
-                  variant="secondary"
-                  icon={FileText}
-                  onClick={() => onNavigateReport && onNavigateReport()}
-                  className="w-full text-[#F59E0B]"
-                >
-                  Start Report for Content Takedown
+              <div className="flex flex-col gap-gutter-sm pt-gutter-xs">
+                {result.cnn_score > 0.35 && (
+                  <Button
+                    variant="secondary"
+                    icon={FileText}
+                    onClick={() => onNavigateReport && onNavigateReport()}
+                    className="w-full"
+                  >
+                    Report Misuse of This Photo
+                  </Button>
+                )}
+
+                <Button variant="primary" icon={RefreshCw} onClick={resetAll} className="w-full">
+                  Analyze Another Image
                 </Button>
-              )}
-
-              <Button
-                variant="outline"
-                icon={RefreshCw}
-                onClick={resetAll}
-                className="w-full"
-              >
-                Analyze Another Image
-              </Button>
-            </div>
+              </div>
+            </article>
           </div>
         </div>
       )}

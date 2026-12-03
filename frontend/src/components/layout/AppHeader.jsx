@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import AegisLogo from '../ui/AegisLogo';
-import { Lock, Settings, X, CheckCircle2, AlertCircle, RotateCcw } from 'lucide-react';
+import { Settings, X, CheckCircle2, AlertCircle, RotateCcw, Sun, Moon } from 'lucide-react';
 import { getServerBaseUrl, setApiBaseUrl, checkBackendHealth } from '../../api/client';
 
-export default function AppHeader({ activeTab, onNavigate }) {
+export default function AppHeader({ activeTab, onNavigate, isDark, onToggleTheme }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [backendUrl, setBackendUrl] = useState(getServerBaseUrl());
   const [statusMsg, setStatusMsg] = useState(null);
@@ -46,101 +46,110 @@ export default function AppHeader({ activeTab, onNavigate }) {
 
   return (
     <>
-      <header className="h-16 px-4 sm:px-6 bg-[#070A12] border-b border-[rgba(255,255,255,0.08)] sticky top-0 z-50 flex items-center justify-between w-full">
-        {/* Left: Brand Identity */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => onNavigate('overview')}
-            className="flex items-center gap-2.5 text-left focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded-lg p-1"
-          >
-            <AegisLogo size={24} />
-            <div className="flex items-baseline gap-2">
-              <span className="font-semibold text-base tracking-tight text-[#F8FAFC]">AEGIS</span>
-              <span className="text-xs text-[#64748B] hidden sm:inline">Image Safety Platform</span>
-            </div>
-          </button>
-        </div>
-
-        {/* Center: Desktop Navigation Bar */}
-        <nav className="hidden md:flex items-center gap-1 bg-[#0B1020] p-1 rounded-lg border border-[rgba(255,255,255,0.08)]">
-          {navItems.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => onNavigate(item.id)}
-                className={`px-4 py-1.5 rounded-md text-xs font-medium transition-all ${
-                  isActive
-                    ? 'bg-[#2563EB] text-white shadow-sm'
-                    : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#111827]'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Right: Privacy Indicator & Backend Settings */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0B1020] border border-[rgba(255,255,255,0.08)] text-[11px] font-mono text-[#34D399]">
-            <Lock className="w-3 h-3 text-[#34D399]" />
-            <span>Private Processing</span>
-          </div>
-
+      <header className="sticky top-0 z-40 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low transition-colors duration-theme-switch ease-theme-switch">
+        <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-xl h-14 md:h-16 flex items-center justify-between gap-gutter-md">
+          {/* Brand */}
           <button
             type="button"
-            onClick={handleOpenSettings}
-            aria-label="Backend Settings"
-            title="Configure Backend API URL"
-            className="px-2.5 h-8 rounded-md flex items-center gap-1.5 text-xs text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#111827] border border-[rgba(255,255,255,0.08)] transition-all"
+            onClick={() => onNavigate('overview')}
+            className="flex items-center gap-gutter-sm text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary rounded"
           >
-            <Settings className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">API</span>
+            <AegisLogo size={18} />
+            <span className="font-headline text-title-lg tracking-tight">AEGIS</span>
           </button>
+
+          {/* Desktop Navigation */}
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-gutter-sm">
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => onNavigate(item.id)}
+                  className={`px-gutter-md py-gutter-sm rounded font-body text-label-lg transition-colors duration-state-change ease-state-change ${
+                    isActive
+                      ? 'bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right Controls: API Settings + Light/Dark Toggle */}
+          <div className="flex items-center gap-gutter-sm">
+            <button
+              type="button"
+              onClick={handleOpenSettings}
+              aria-label="Backend Settings"
+              title="Configure Backend API URL"
+              className="inline-flex items-center gap-gutter-xs px-3 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-label-sm transition-colors duration-state-change hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+            >
+              <Settings className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+              <span>API</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label="Toggle light or dark mode"
+              className="inline-flex items-center gap-gutter-xs px-3 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-label-sm transition-colors duration-state-change hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              <span>{isDark ? 'Light' : 'Dark'}</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Backend API Configuration Modal (for GitHub Pages / Phone LAN / Remote Backend) */}
+      {/* Backend API Configuration Modal (GitHub Pages / Phone LAN / Remote Backend) */}
       {settingsOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-xl bg-[#111827] border border-[rgba(255,255,255,0.12)] p-5 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-gutter-md">
+          <div className="w-full max-w-md rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg space-y-gutter-md">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#F8FAFC]">Backend Server Connection</h3>
+              <h3 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Backend Server Connection
+              </h3>
               <button
                 type="button"
                 onClick={() => setSettingsOpen(false)}
-                className="text-[#94A3B8] hover:text-[#F8FAFC] p-1"
+                className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface p-1 rounded"
                 aria-label="Close settings"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-[#94A3B8] leading-relaxed">
-              Enter your FastAPI backend URL (for example, a hosted Render/Railway URL or your local LAN IP such as{' '}
-              <code className="font-mono text-[#38BDF8]">http://192.168.1.10:8000</code> when testing from a phone).
+            <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Enter your FastAPI backend URL (for example, a hosted backend URL or your laptop&apos;s LAN IP such as{' '}
+              <code className="font-mono text-mono-md text-light-primary dark:text-dark-primary">http://192.168.1.10:8000</code> when testing from a phone).
             </p>
 
-            <form onSubmit={handleSaveAndTest} className="space-y-3">
-              <div>
-                <label className="block text-[11px] font-mono text-[#94A3B8] mb-1">BACKEND URL</label>
+            <form onSubmit={handleSaveAndTest} className="space-y-gutter-md">
+              <div className="flex flex-col gap-gutter-xs">
+                <label className="text-label-sm font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">
+                  Backend URL
+                </label>
                 <input
                   type="url"
                   required
                   value={backendUrl}
                   onChange={(e) => setBackendUrl(e.target.value)}
                   placeholder="http://localhost:8000"
-                  className="w-full rounded-lg bg-[#070A12] border border-[rgba(255,255,255,0.12)] px-3 py-2 text-xs font-mono text-[#F8FAFC] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-2.5 text-mono-md font-mono text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:outline-none focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary"
                 />
               </div>
 
               {statusMsg && (
                 <div
-                  className={`p-2.5 rounded-lg border text-xs flex items-start gap-2 ${
+                  className={`p-3 rounded border text-body-md flex items-start gap-2 ${
                     statusMsg.ok
-                      ? 'bg-[#064E3B]/30 border-[#34D399]/40 text-[#34D399]'
-                      : 'bg-[#7F1D1D]/30 border-[#F87171]/40 text-[#F87171]'
+                      ? 'bg-success/10 border-success/40 text-success dark:text-emerald-400'
+                      : 'bg-light-error-container/60 dark:bg-dark-error-container/40 border-light-error/40 dark:border-dark-error/40 text-light-on-error-container dark:text-dark-on-error-container'
                   }`}
                 >
                   {statusMsg.ok ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> : <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />}
@@ -152,15 +161,15 @@ export default function AppHeader({ activeTab, onNavigate }) {
                 <button
                   type="button"
                   onClick={handleResetDefault}
-                  className="px-3 py-2 rounded-lg text-xs text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#151B2B] flex items-center gap-1.5"
+                  className="px-3 py-2 rounded text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container flex items-center gap-1.5"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-4 h-4" />
                   <span>Reset</span>
                 </button>
                 <button
                   type="submit"
                   disabled={testing}
-                  className="btn-primary px-4 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-60"
+                  className="btn-primary px-4 py-2 rounded text-label-lg disabled:opacity-60"
                 >
                   {testing ? 'Testing...' : 'Save & Test'}
                 </button>

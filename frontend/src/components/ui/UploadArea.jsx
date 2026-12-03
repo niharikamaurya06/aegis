@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { UploadCloud, Camera, Lock } from 'lucide-react';
 
-export default function UploadArea({ onFileSelected, title = "Upload an image" }) {
+export default function UploadArea({ onFileSelected, title = 'Upload an image' }) {
   const [isDragging, setIsDragging] = useState(false);
   const [sizeError, setSizeError] = useState(null);
   const fileInputRef = useRef(null);
@@ -33,7 +33,7 @@ export default function UploadArea({ onFileSelected, title = "Upload an image" }
 
   const validateAndPassFile = (file) => {
     if (file.size > 15 * 1024 * 1024) {
-      setSizeError("File size exceeds maximum 15 MB limit.");
+      setSizeError('File size exceeds maximum 15 MB limit.');
       return;
     }
     setSizeError(null);
@@ -45,10 +45,10 @@ export default function UploadArea({ onFileSelected, title = "Upload an image" }
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`w-full rounded-xl bg-[#111827] border p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-all ${
+      className={`w-full rounded border border-dashed p-gutter-lg sm:p-gutter-xl flex flex-col items-center justify-center text-center transition-colors duration-state-change ${
         isDragging
-          ? 'border-[#6366F1] bg-[#151B2B]'
-          : 'border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.16)]'
+          ? 'border-light-primary dark:border-dark-primary bg-light-surface-container dark:bg-dark-surface-container'
+          : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low hover:border-light-primary dark:hover:border-dark-primary'
       }`}
     >
       {/* Gallery / file picker input */}
@@ -70,22 +70,26 @@ export default function UploadArea({ onFileSelected, title = "Upload an image" }
         className="hidden"
       />
 
-      <div className="w-12 h-12 rounded-lg bg-[#0B1020] border border-[rgba(255,255,255,0.08)] flex items-center justify-center text-[#6366F1] mb-3">
+      <div className="w-12 h-12 rounded bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary flex items-center justify-center mb-gutter-md">
         <UploadCloud className="w-6 h-6" />
       </div>
 
-      <h3 className="font-semibold text-base text-[#F8FAFC] mb-1">{title}</h3>
-      <p className="text-xs text-[#94A3B8] mb-5">JPEG, PNG or WEBP up to 15 MB</p>
+      <h3 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface mb-gutter-xs">
+        {title}
+      </h3>
+      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-lg">
+        JPEG, PNG or WEBP up to 15 MB
+      </p>
 
       {sizeError && (
-        <p className="text-xs text-[#F87171] mb-4">{sizeError}</p>
+        <p className="text-body-md text-light-error dark:text-dark-error mb-gutter-md">{sizeError}</p>
       )}
 
-      <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
+      <div className="flex flex-wrap items-center justify-center gap-gutter-sm mb-gutter-lg">
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="btn-primary px-4 py-2.5 rounded-lg text-xs font-medium text-white shadow-sm"
+          className="px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-lg transition-colors duration-state-change hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container min-h-[44px]"
         >
           Choose Image
         </button>
@@ -93,16 +97,16 @@ export default function UploadArea({ onFileSelected, title = "Upload an image" }
         <button
           type="button"
           onClick={() => cameraInputRef.current?.click()}
-          className="px-4 py-2.5 rounded-lg text-xs font-medium bg-[#151B2B] text-[#F8FAFC] hover:bg-[#1F2937] border border-[rgba(255,255,255,0.08)] flex items-center gap-1.5"
+          className="px-gutter-lg py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-body text-label-lg transition-colors duration-state-change hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high inline-flex items-center gap-gutter-xs min-h-[44px]"
         >
-          <Camera className="w-3.5 h-3.5 text-[#94A3B8]" />
+          <Camera className="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant" />
           <span>Use Camera</span>
         </button>
       </div>
 
-      <div className="flex items-center gap-1.5 text-[11px] text-[#64748B]">
-        <Lock className="w-3 h-3 text-[#34D399]" />
-        <span>Processed privately. Images are not retained unless you choose to save them.</span>
+      <div className="flex items-center gap-gutter-xs text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <Lock className="w-3.5 h-3.5 text-success shrink-0" />
+        <span>Processed transiently. Images are not retained unless you choose to save them.</span>
       </div>
     </div>
   );

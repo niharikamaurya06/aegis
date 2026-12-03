@@ -1,157 +1,254 @@
 import React, { useState } from 'react';
 import Button from '../ui/Button';
 import PrivacyNotice from '../ui/PrivacyNotice';
-import { ShieldCheck, Eye, Shield, Search, FileWarning, User, CheckCircle, Lightbulb, ArrowRight } from 'lucide-react';
+import {
+  ShieldCheck,
+  Eye,
+  Shield,
+  Search,
+  FileWarning,
+  User,
+  CheckCircle,
+  Lightbulb,
+  ArrowRight,
+  Lock,
+  Smartphone
+} from 'lucide-react';
 
 const moduleGuides = [
   {
     id: 'immunize',
     category: 'PROTECTION',
     icon: Shield,
-    title: 'Immunize Image',
+    title: '1. Immunize',
+    shortDesc: 'Apply perceptual JPEG-DCT edits designed to raise the difficulty of unauthorized AI editing.',
+    ctaLabel: 'Protect a photo',
     navigate: 'immunize',
     navLabel: 'Protect an Image',
-    color: 'blue',
+    accent: 'primary',
     summary: 'Helps disrupt AI generators from using your photo to produce deepfakes before it gets misused.',
     whoFor: 'Anyone who posts photos online — especially on social media, dating apps, or professional platforms.',
     howItWorks: [
       { label: 'Upload your photo', desc: 'Select any image of yourself or someone you want to protect.' },
-      { label: 'AEGIS applies invisible edits', desc: 'Tiny pixel-level changes — invisible to the human eye — are embedded into the image that confuse AI deepfake generators.' },
-      { label: 'Download your protected image', desc: 'The output looks identical to the original and reduces the likelihood of successful AI manipulation.' },
+      { label: 'AEGIS applies subtle edits', desc: 'Bounded perturbations in JPEG-DCT space — subtle to the human eye — are embedded to raise the difficulty of unauthorized AI editing.' },
+      { label: 'Download your protected image', desc: 'The output looks natural to viewers and reduces the likelihood of successful AI manipulation.' },
     ],
-    outcome: 'Raises the difficulty of unauthorized AI editing. Even if someone feeds your photo into an AI generator, outputs are more likely to be distorted.',
+    outcome: 'Raises the difficulty of unauthorized AI editing. Even if someone feeds your photo into an AI generator, outputs are more likely to degrade.',
     tip: 'Immunize your profile photos before posting them online to reduce misuse risk at the source.',
   },
   {
     id: 'detect',
     category: 'FORENSICS',
     icon: Search,
-    title: 'Detect Manipulation',
+    title: '2. Detect',
+    shortDesc: 'Scan a suspicious image with EfficientNet-B0 and Error Level Analysis to spot editing signals.',
+    ctaLabel: 'Check an image',
     navigate: 'detect',
     navLabel: 'Analyze an Image',
-    color: 'cyan',
-    summary: 'Tells you if an image has been AI-generated or tampered with — with a confidence score and visual evidence.',
-    whoFor: 'Anyone who received a suspicious photo, saw a fake image online, or wants to verify if media is authentic.',
+    accent: 'secondary',
+    summary: 'Tells you if an image shows signals of AI generation or tampering — with a confidence score and visual heatmap.',
+    whoFor: 'Anyone who received a suspicious photo, saw a questionable image online, or wants to inspect media authenticity.',
     howItWorks: [
-      { label: 'Upload the suspicious image', desc: 'This could be a photo someone sent you, a news image, or content you found online.' },
-      { label: 'AEGIS scans for manipulation signals', desc: 'Two independent methods run in parallel: an AI classifier that detects synthetic faces, and a compression heatmap that reveals edited regions.' },
-      { label: 'View your results', desc: 'You get a Real / Fake verdict, a confidence percentage, and a highlighted heatmap showing exactly which parts of the image look suspicious.' },
+      { label: 'Upload the suspicious image', desc: 'This could be a photo someone sent you, a social post, or media you want to inspect.' },
+      { label: 'AEGIS scans for manipulation signals', desc: 'Two independent methods run together: an EfficientNet-B0 classifier and a Quality-90 ELA heatmap.' },
+      { label: 'View your results', desc: 'You get a likelihood band, confidence percentage, and an ELA heatmap highlighting anomalous compression regions.' },
     ],
-    outcome: 'Clear, honest results you can understand — no technical background needed.',
-    tip: 'If a photo looks "too perfect" or feels off, run it through detection before sharing or trusting it.',
+    outcome: 'Clear, honest forensic indicators you can understand — no technical background needed.',
+    tip: 'If a photo feels off or edited, run it through detection before sharing or trusting it.',
   },
   {
     id: 'report',
     category: 'RESPONSE',
     icon: FileWarning,
-    title: 'Report Manipulation',
+    title: '3. Report',
+    shortDesc: 'Organize screenshots, URLs, and attachments into a ready-to-file cybercrime & takedown PDF.',
+    ctaLabel: 'Start a report',
     navigate: 'report',
     navLabel: 'Start a Report',
-    color: 'amber',
-    summary: 'Helps you take action — turning your evidence into a structured report ready to file with platforms or authorities.',
+    accent: 'tertiary',
+    summary: 'Helps you take action — turning your evidence into a structured cybercrime report ready to file with platforms or authorities.',
     whoFor: 'Victims of deepfake abuse, non-consensual image sharing, identity fraud, or AI-generated harassment.',
     howItWorks: [
-      { label: 'Describe your incident', desc: 'Fill in what happened — the platform, the type of abuse, and any evidence you have (URLs, screenshots, detection results).' },
-      { label: 'AEGIS builds your case file', desc: 'A structured incident report is automatically generated with an evidence checklist organized for platform submission or formal reporting.' },
-      { label: 'Download & file your report', desc: 'Download the report and get direct links to reporting portals for major platforms (Instagram, Twitter/X, Google, etc.).' },
+      { label: 'Describe your incident', desc: 'Fill in what happened — the platform, suspect handle, and permalink URL.' },
+      { label: 'Attach supporting evidence', desc: 'Select relevant evidence headers and attach screenshots, links, chat logs, or files with SHA-256 digests.' },
+      { label: 'Download & file your PDF report', desc: 'Download your formatted cybercrime report PDF and access direct reporting portals.' },
     ],
-    outcome: 'A ready-to-file report — no legal knowledge required to get started.',
-    tip: 'Use the detection module first to generate evidence, then bring it straight into reporting.',
+    outcome: 'A ready-to-file cybercrime & takedown PDF — no legal background required to get started.',
+    tip: 'Use the Detect module first to inspect an image, then compile your incident packet here.',
   },
 ];
 
-const colorTokens = {
-  blue: {
-    tab: 'bg-[#2563EB]/15 text-[#60A5FA] border-[#2563EB]/40 ring-[#2563EB]/30',
-    tabInactive: 'text-[#64748B] border-[#1E293B] hover:text-[#94A3B8] hover:border-[#334155]',
-    step: 'bg-[#2563EB]/10 border-[#2563EB]/30 text-[#60A5FA]',
-    divider: 'border-[#2563EB]/15',
-    banner: 'bg-[#2563EB]/8 border-[#2563EB]/20 text-[#93C5FD]',
-    icon: 'text-[#60A5FA]',
-    cta: 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white',
-  },
-  cyan: {
-    tab: 'bg-[#0891B2]/15 text-[#22D3EE] border-[#0891B2]/40 ring-[#0891B2]/30',
-    tabInactive: 'text-[#64748B] border-[#1E293B] hover:text-[#94A3B8] hover:border-[#334155]',
-    step: 'bg-[#0891B2]/10 border-[#0891B2]/30 text-[#22D3EE]',
-    divider: 'border-[#0891B2]/15',
-    banner: 'bg-[#0891B2]/8 border-[#0891B2]/20 text-[#67E8F9]',
-    icon: 'text-[#22D3EE]',
-    cta: 'bg-[#0891B2] hover:bg-[#0E7490] text-white',
-  },
-  amber: {
-    tab: 'bg-[#D97706]/15 text-[#FCD34D] border-[#D97706]/40 ring-[#D97706]/30',
-    tabInactive: 'text-[#64748B] border-[#1E293B] hover:text-[#94A3B8] hover:border-[#334155]',
-    step: 'bg-[#D97706]/10 border-[#D97706]/30 text-[#FCD34D]',
-    divider: 'border-[#D97706]/15',
-    banner: 'bg-[#D97706]/8 border-[#D97706]/20 text-[#FDE68A]',
-    icon: 'text-[#FCD34D]',
-    cta: 'bg-[#D97706] hover:bg-[#B45309] text-white',
-  },
-};
-
 export default function OverviewView({ onNavigate }) {
   const [activeModule, setActiveModule] = useState('immunize');
-  const active = moduleGuides.find(m => m.id === activeModule);
-  const c = colorTokens[active.color];
+  const active = moduleGuides.find((m) => m.id === activeModule);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-10 pb-28 md:pb-12">
-      {/* Compact Application Hero Header */}
-      <div className="space-y-4 max-w-3xl">
-        <span className="text-[11px] font-mono tracking-widest text-[#2563EB] font-semibold uppercase">
-          AEGIS
-        </span>
-
-        <h1 className="text-3xl sm:text-4xl font-bold text-[#F8FAFC] tracking-tight leading-tight">
-          Protect your images.<br />
-          <span className="text-[#94A3B8]">Verify what you see.</span>
-        </h1>
-
-        <p className="text-sm text-[#94A3B8] max-w-xl leading-relaxed">
-          Protection, forensic analysis, and reporting tools for manipulated digital imagery.
-        </p>
-
-        <div className="flex flex-wrap items-center gap-3 pt-2">
-          <Button variant="primary" icon={ShieldCheck} onClick={() => onNavigate('immunize')}>
-            Protect an Image
-          </Button>
-          <Button variant="secondary" icon={Eye} onClick={() => onNavigate('detect')}>
-            Analyze an Image
-          </Button>
-        </div>
-      </div>
-
-
-      {/* ── What Each Module Does ── */}
-      <div className="rounded-2xl border border-[#1E293B] bg-[#0D1117] overflow-hidden">
-        {/* Header */}
-        <div className="px-6 pt-6 pb-5 border-b border-[#1E293B] space-y-4">
-          <div>
-            <p className="text-[10px] font-mono tracking-widest text-[#475569] uppercase mb-1">New to AEGIS?</p>
-            <h2 className="text-xl font-bold text-[#F8FAFC]">What Each Module Does</h2>
-            <p className="text-sm text-[#64748B] mt-1 max-w-lg">
-              Select a module to learn exactly how it works, who it's for, and what you'll get.
+    <div className="max-w-[1200px] w-full mx-auto px-gutter-md md:px-gutter-xl py-gutter-lg md:py-section flex flex-col gap-gutter-xl md:gap-section">
+      {/* Split Hero */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div className="col-span-1 lg:col-span-7 flex flex-col gap-gutter-lg">
+          <div className="flex flex-col gap-gutter-md">
+            <span className="font-mono text-label-sm tracking-wider uppercase text-light-primary dark:text-dark-primary">
+              AEGIS Image Safety Platform
+            </span>
+            <h1 className="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+              Protect your images. Verify what you see.
+            </h1>
+            <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose">
+              Perceptual immunization, EfficientNet-B0 &amp; ELA manipulation analysis, and structured cybercrime incident reporting in one calm workspace.
             </p>
           </div>
 
-          {/* Tab switcher */}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-gutter-md">
+            <Button variant="primary" size="lg" icon={ShieldCheck} onClick={() => onNavigate('immunize')}>
+              Protect an Image
+            </Button>
+            <Button variant="secondary" size="lg" icon={Eye} onClick={() => onNavigate('detect')}>
+              Analyze an Image
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-gutter-lg pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div className="flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <Lock className="w-4 h-4 text-light-primary dark:text-dark-primary shrink-0" />
+              <span className="text-body-md">Transient 30-minute auto-expiry</span>
+            </div>
+            <div className="flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <Smartphone className="w-4 h-4 text-light-primary dark:text-dark-primary shrink-0" />
+              <span className="text-body-md">Built for desktop &amp; mobile browsers</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Summary Status Card */}
+        <div className="col-span-1 lg:col-span-5">
+          <article className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <span className="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-success text-on-success text-label-sm">
+                <CheckCircle className="w-3.5 h-3.5" />
+                <span>3 Active Modules</span>
+              </span>
+              <span className="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                AEGIS v1.0
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-gutter-sm">
+              <div className="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-between">
+                <div>
+                  <span className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface block">
+                    JND-SR-DCT-Shield
+                  </span>
+                  <span className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Per-image JPEG-DCT immunization
+                  </span>
+                </div>
+                <span className="font-mono text-label-sm text-light-primary dark:text-dark-primary">Immunize</span>
+              </div>
+
+              <div className="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-between">
+                <div>
+                  <span className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface block">
+                    EfficientNet-B0 + ELA
+                  </span>
+                  <span className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Classifier score &amp; compression heatmap
+                  </span>
+                </div>
+                <span className="font-mono text-label-sm text-light-primary dark:text-dark-primary">Detect</span>
+              </div>
+
+              <div className="p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-between">
+                <div>
+                  <span className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface block">
+                    Cybercrime Evidence Packet
+                  </span>
+                  <span className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Compiled PDF with SHA-256 &amp; attachments
+                  </span>
+                </div>
+                <span className="font-mono text-label-sm text-warning dark:text-dark-tertiary">Report</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      {/* Three Core Services Cards */}
+      <section className="flex flex-col gap-gutter-lg">
+        <div className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+            Three simple tools for every photo
+          </h2>
+          <span className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            No account required
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+          {moduleGuides.map((m) => {
+            const Icon = m.icon;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onNavigate(m.navigate)}
+                className="text-left h-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-lg transition-colors duration-state-change ease-state-change hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+              >
+                <div className="flex flex-col gap-gutter-md">
+                  <div className="flex items-center justify-between">
+                    <span className="w-10 h-10 rounded bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary flex items-center justify-center">
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <ArrowRight className="w-5 h-5 text-light-outline dark:text-dark-outline" />
+                  </div>
+                  <h3 className="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                    {m.title}
+                  </h3>
+                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {m.shortDesc}
+                  </p>
+                </div>
+                <span className="font-body text-label-lg text-light-primary dark:text-dark-primary">
+                  {m.ctaLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Interactive Module Walkthrough */}
+      <section className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-hidden">
+        <div className="p-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+          <div>
+            <p className="font-mono text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
+              New to AEGIS?
+            </p>
+            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+              How each module works
+            </h2>
+            <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+              Select a module to inspect its workflow, target users, and output.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-gutter-sm">
             {moduleGuides.map((m) => {
-              const mc = colorTokens[m.color];
               const isActive = activeModule === m.id;
               const Icon = m.icon;
               return (
                 <button
                   key={m.id}
+                  type="button"
                   onClick={() => setActiveModule(m.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-all duration-200
-                    ${isActive
-                      ? `${mc.tab} ring-1 scale-[1.02]`
-                      : `bg-transparent ${mc.tabInactive}`
-                    }`}
+                  className={`inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border text-label-lg transition-colors duration-state-change ${
+                    isActive
+                      ? 'border-light-primary dark:border-dark-primary bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
+                  }`}
                 >
-                  <Icon size={14} />
+                  <Icon className="w-4 h-4" />
                   <span>{m.title}</span>
                 </button>
               );
@@ -159,72 +256,67 @@ export default function OverviewView({ onNavigate }) {
           </div>
         </div>
 
-        {/* Active module detail */}
-        <div className="p-6 space-y-5">
-          {/* Summary */}
-          <p className="text-[#CBD5E1] text-sm leading-relaxed font-medium">
+        <div className="p-gutter-lg flex flex-col gap-gutter-lg">
+          <p className="text-body-lg text-light-on-surface dark:text-dark-on-surface font-medium">
             {active.summary}
           </p>
 
-          {/* Who it's for */}
-          <div className={`flex items-start gap-3 rounded-xl px-4 py-3 border ${c.banner}`}>
-            <User size={15} className="mt-0.5 shrink-0 opacity-70" />
+          <div className="flex items-start gap-gutter-md rounded p-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <User className="w-4 h-4 mt-1 shrink-0 text-light-primary dark:text-dark-primary" />
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-wider opacity-50 mb-0.5">Who is this for?</p>
-              <p className="text-sm leading-relaxed">{active.whoFor}</p>
+              <p className="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant mb-0.5">
+                Who is this for?
+              </p>
+              <p className="text-body-md text-light-on-surface dark:text-dark-on-surface">{active.whoFor}</p>
             </div>
           </div>
 
-          {/* Step-by-step */}
-          <div className="space-y-2">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-[#475569]">How It Works</p>
-            <div className="space-y-0">
+          <div className="flex flex-col gap-gutter-sm">
+            <p className="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Step-by-step workflow
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
               {active.howItWorks.map((s, i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <div className="flex flex-col items-center">
-                    <div className={`shrink-0 w-6 h-6 rounded-md border ${c.step} font-mono font-bold text-[10px] flex items-center justify-center mt-3`}>
-                      {i + 1}
-                    </div>
-                    {i < active.howItWorks.length - 1 && (
-                      <div className={`w-px flex-1 min-h-[12px] border-l ${c.divider} my-1`} />
-                    )}
-                  </div>
-                  <div className={`flex-1 py-3 ${i < active.howItWorks.length - 1 ? '' : ''}`}>
-                    <p className="text-[#F8FAFC] text-sm font-semibold leading-snug">{s.label}</p>
-                    <p className="text-[#64748B] text-xs leading-relaxed mt-0.5">{s.desc}</p>
-                  </div>
+                <div
+                  key={i}
+                  className="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-xs"
+                >
+                  <span className="font-mono text-label-sm text-light-primary dark:text-dark-primary">
+                    STEP 0{i + 1}
+                  </span>
+                  <p className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
+                    {s.label}
+                  </p>
+                  <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {s.desc}
+                  </p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Outcome */}
-          <div className={`flex items-start gap-3 rounded-xl px-4 py-3 border ${c.banner}`}>
-            <CheckCircle size={15} className="mt-0.5 shrink-0 opacity-70" />
+          <div className="flex items-start gap-gutter-md rounded p-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <CheckCircle className="w-4 h-4 mt-1 shrink-0 text-success" />
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-wider opacity-50 mb-0.5">What You'll Get</p>
-              <p className="text-sm leading-relaxed">{active.outcome}</p>
+              <p className="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant mb-0.5">
+                What you&apos;ll get
+              </p>
+              <p className="text-body-md text-light-on-surface dark:text-dark-on-surface">{active.outcome}</p>
             </div>
           </div>
 
-          {/* Tip + CTA row */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-            <div className="flex items-start gap-2 text-xs text-[#475569] max-w-sm">
-              <Lightbulb size={13} className={`shrink-0 mt-0.5 ${c.icon} opacity-70`} />
+          <div className="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div className="flex items-start gap-gutter-xs text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
+              <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-warning dark:text-dark-tertiary" />
               <span>{active.tip}</span>
             </div>
-            <button
-              onClick={() => onNavigate(active.navigate)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all hover:scale-[1.02] ${c.cta}`}
-            >
-              <span>{active.navLabel}</span>
-              <ArrowRight size={15} />
-            </button>
+            <Button variant="primary" icon={ArrowRight} onClick={() => onNavigate(active.navigate)}>
+              {active.navLabel}
+            </Button>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Understated Privacy & Trust Strip */}
       <PrivacyNotice />
     </div>
   );

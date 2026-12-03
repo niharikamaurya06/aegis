@@ -1,43 +1,28 @@
 @layer base {
   body {
-    background-color: #070A12;
-    color: #F8FAFC;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 }
 
-/* Precision Card Hover Transition (150-200ms) */
-.aegis-card {
-  background-color: #111827;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
-}
-
-.aegis-card:hover {
-  border-color: rgba(255, 255, 255, 0.16);
-  background-color: #151B2B;
-  transform: translateY(-2px);
-}
-
-/* Solid Cobalt Blue Primary Button (no generic AI gradient) */
+/* Primary button helper matching Stitch Cobalt tokens */
 .btn-primary {
-  background-color: #2563EB;
+  background-color: #0037B0;
   color: #FFFFFF;
-  transition: background-color 150ms ease, opacity 150ms ease;
+  transition: background-color 100ms ease-out, opacity 100ms ease-out;
 }
 
 .btn-primary:hover {
   background-color: #1D4ED8;
 }
 
-.btn-primary:active {
-  background-color: #1E40AF;
+.dark .btn-primary {
+  background-color: #B7C4FF;
+  color: #002682;
 }
 
-/* Subtle Thin Separator */
-.thin-separator {
-  height: 1px;
-  background-color: rgba(255, 255, 255, 0.08);
+.dark .btn-primary:hover {
+  background-color: #1D4ED8;
+  color: #CAD3FF;
 }
 
 /* Custom Scrollbar */
@@ -46,12 +31,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #070A12;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1F2937;
+  background: #C4C5D7;
   border-radius: 3px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #374151;
+.dark ::-webkit-scrollbar-thumb {
+  background: #434655;
 }
